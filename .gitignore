@@ -1,0 +1,18 @@
+build/
+.DS_Store
+__pycache__/
+*.pyc
+work/
+Voice/English/
+Voice/Libraries/
+.venv/
+.env
+.env.*
+*.gguf
+*.safetensors
+*.b17
+*.b18
+*.b19
+
+# Original development experiments can contain local trial paths
+Assessment/

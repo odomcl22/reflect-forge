@@ -1,0 +1,13 @@
+Call 1 ```json
+{
+  "tool": "propose",
+  "args": {
+    "path": "hello.txt",
+    "find": "orchard",
+    "replace": "orchard"
+  }
+}
+```
+Call 2 {"tool":"propose","args":{"path":"hello.txt","content":"Orchard"}}
+Call 3 {"summary":"Proposed Orchard."}
+PASS One user prompt, live MLX, simulated edit, 3 calls. Proposed Orchard.

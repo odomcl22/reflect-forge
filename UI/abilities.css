@@ -1,0 +1,49 @@
+#modal.abilityDialog{width:min(710px,94vw);padding:22px 26px 18px;overflow:hidden}
+.abilityDialog .heading{margin-bottom:8px}
+#abilityHub{display:flex;flex-direction:column;max-height:calc(89vh - 86px)}
+#abilityHub nav{display:flex;gap:21px;flex:none;border-bottom:1px solid var(--border);margin-bottom:1px;overflow:auto}
+#abilityHub nav button{padding:8px 1px 11px;border-radius:0;font-size:13px;border-bottom:2px solid transparent;color:var(--soft)}
+#abilityHub nav button:hover{color:var(--text);background:transparent}
+#abilityHub nav .chosen{border-bottom-color:var(--mint);color:var(--mint)}
+.abBody{min-height:0;overflow:auto;margin-right:-14px;padding:0 14px 2px 0;overscroll-behavior:contain}
+.abBody h3{display:flex;align-items:center;justify-content:space-between;text-transform:uppercase;letter-spacing:1px;font-size:10.5px;font-weight:620;color:var(--muted);margin:19px 0 4px}
+.abBody h3 small{font-size:12px;letter-spacing:0;font-weight:430;text-transform:none;color:var(--soft)}
+.abSummary{margin-top:17px;background:linear-gradient(100deg,#243632,#1b2a28);border:1px solid #314a42;border-radius:12px;padding:14px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.abSummary strong{color:#ccf6e7;font-size:14px;font-weight:580}
+.abSummary>div:last-child{color:var(--soft);font-size:12px;white-space:nowrap}
+.abSummary b{font-size:14px;color:var(--mint);font-weight:600}
+.abSummary p,.abCopy p{font-size:12.5px;color:var(--soft);line-height:1.45;margin:2px 0 0}
+.abRow{display:flex;align-items:center;gap:13px;padding:11px 1px}
+.abRow+.abRow{border-top:1px solid #ffffff10}
+.abCopy{flex:1;min-width:0;overflow-wrap:anywhere}
+.abCopy b{font-size:14px;font-weight:535;letter-spacing:-.13px}
+.abCopy details,.abCopy small{display:block;color:var(--accent);margin-top:5px;font-size:12px}
+.abCopy summary{width:fit-content;cursor:pointer}
+.abCopy code{font:12px var(--mono);color:var(--text);user-select:text;-webkit-user-select:text}
+.abIcon{background:#282f30;border:1px solid #323b3d;border-radius:10px;color:#9cd5c3;width:34px;height:34px;display:grid;place-items:center;flex:none;align-self:flex-start;margin-top:2px}
+.abIcon svg{width:18px;height:18px}
+.abActions{display:flex;align-items:center;gap:9px}
+.abActions .outline{color:var(--text);font-size:12px;padding:6px 12px;min-width:72px}
+.abSwitch{background:#41474a;border-radius:20px;padding:3px;width:34px;height:20px;justify-content:flex-start;transition:background .15s}
+.abSwitch:hover{background:#525c60}
+.abSwitch span{border-radius:50%;background:#d1d7d9;width:14px;height:14px;transition:transform .18s}
+.abSwitch[aria-checked=true]{background:var(--mint)}
+.abSwitch[aria-checked=true] span{transform:translateX(14px);background:var(--ink)}
+.abNote,.abWarn{margin-top:10px;font-size:13px;line-height:1.4;color:#edc697;overflow-wrap:anywhere}
+.abNote{color:var(--red);max-height:70px;overflow:auto}
+.abNote:empty{display:none}
+.abBody .help{margin-top:10px;color:var(--soft)}
+.abBody .actions{flex-wrap:wrap}
+#serverPath,#serverArgs,#manifest{font:12px/1.5 var(--mono)}
+#manifest{margin-top:12px}
+#clarify{border:1px solid #39574c;border-radius:16px;padding:12px 17px 16px;margin-bottom:10px;background:linear-gradient(110deg,#1d2e29,#1a2222);max-height:32vh;overflow-y:auto;overflow-wrap:anywhere}
+#clarify>div:first-child{display:flex;align-items:center;justify-content:space-between}
+#clarify b{color:var(--mint);font-size:13px;font-weight:570}
+#clarify p{font-size:15px;margin:5px 0 0;color:var(--text);user-select:text;-webkit-user-select:text}
+#clarify [data-ab=skip]{border:none;font-size:12px;padding:4px 6px;color:var(--soft)}
+.abChoices{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
+.abChoices:empty{display:none}
+.abChoices button{white-space:normal;text-align:left;color:var(--text);border-color:#40534f;background:#253632}
+.abChoices button:hover,#steer:hover{color:var(--ink);background:var(--mint)}
+#steer{background:#283e36;color:var(--mint);padding:7px 12px;font-weight:540}
+@media(max-height:820px){.abRow{padding-block:8px}.abSummary{padding-block:10px;margin-top:12px}.abBody h3{margin-top:14px}}

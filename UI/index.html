@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Reflect Forge</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="flows.css">
+<link rel="stylesheet" href="voice.css">
+<link rel="stylesheet" href="abilities.css">
+<link rel="stylesheet" href="computer.css">
+<script defer src="art.js"></script>
+<script defer src="tasks.js"></script>
+<script defer src="agent.js"></script>
+<script defer src="runs.js"></script>
+<script defer src="skills.js"></script>
+<script defer src="flows.js"></script>
+<script defer src="studio.js"></script>
+<script defer src="voice.js"></script>
+<script defer src="voiceSettings.js"></script>
+<script defer src="registry.js"></script>
+<script defer src="computerCommands.js"></script>
+<script defer src="computer.js"></script>
+<script defer src="abilities.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<div id="shell">
+  <aside id="rail">
+    <div class="dragZone top"><button data-action="sidebar" title="Hide sidebar (⌘B)" aria-label="Hide sidebar" data-icon="panel"></button></div>
+    <div class="brand"><span data-icon="logo"></span><span class="wordmark">Reflect <span>Forge</span></span></div>
+    <nav>
+      <button data-action="new" class="nav new"><span data-icon="plus"></span>New session<kbd>⌘ N</kbd></button>
+      <button data-action="search" class="nav"><span data-icon="search"></span>Search<kbd>⌘ K</kbd></button>
+      <button data-action="flows" class="nav"><span data-icon="flow"></span>Agent flows</button>
+      <button data-action="abilities" class="nav"><span data-icon="skills"></span>Abilities<kbd>⌘ 6</kbd></button>
+      <button data-action="training" hidden class="nav"><span data-icon="train"></span>Training<kbd>⌘9</kbd></button>
+      <button data-action="browser" class="nav"><span data-icon="browser"></span>Browser</button>
+      <button data-action="computer" class="nav" aria-pressed="false"><span data-icon="cursor"></span>Computer use<kbd>⌘ 8</kbd></button>
+
+    </nav>
+    <div class="sectionLabel">Projects<button title="Open project (⌘O)" data-icon="folderPlus" data-action="open" aria-label="Open project"></button></div>
+    <div id="projects"></div>
+    <div class="sectionLabel">Recent sessions</div>
+    <div id="recent"></div>
+    <div class="bottom">
+      <button class="nav" data-action="models"><span data-icon="cpu"></span>Models<span id="dot"></span></button>
+      <button class="nav" data-action="settings"><span data-icon="settings"></span>Settings<kbd>⌘ ,</kbd></button>
+    </div>
+  </aside>
+  <div id="work">
+    <header class="dragZone">
+      <button id="reopen" data-action="sidebar" title="Show sidebar (⌘B)" aria-label="Show sidebar" data-icon="panel"></button>
+      <button id="project" data-action="project"></button>
+      <span class="slash">/</span><span id="title">New session</span>
+      <div class="spacer"></div>
+      <div class="dock">
+        <button id="browserBtn" data-action="browser" title="Toggle browser (⇧⌘B)" data-icon="browser" aria-label="Browser"></button>
+        <button data-action="screenshot" title="Review a screenshot (⌘4)" data-icon="screen" aria-label="Review a screenshot"></button>
+        <button data-action="files" title="Files (⌘1)" data-icon="files" aria-label="Project files"></button>
+        <button data-action="changes" title="Changes (⌘2)" data-icon="branch" aria-label="Review changes"></button>
+        <button data-action="terminal" title="Command runner (⌘3)" data-icon="terminal" aria-label="Command runner"></button>
+      </div>
+    </header>
+    <div id="body">
+      <section id="flowHost" hidden></section>
+      <section id="trainHost" hidden></section>
+      <main id="main" class="empty">
+        <div id="welcome">
+          <canvas id="landscape" width="1650" height="460" aria-label="Mint mountains and their reflection at moonrise"></canvas>
+          <h1>What are we building?</h1>
+        </div>
+        <div id="log" role="log" aria-label="Conversation"></div>
+        <div id="composeWrap">
+          <div id="computerBar" hidden></div>
+          <div id="clarify" hidden aria-live="polite"></div>
+          <div id="composer">
+            <div id="attachments"></div>
+            <textarea id="input" placeholder="Describe a task, ask a question, or type / for commands" rows="2" aria-label="Message Reflect Forge"></textarea>
+            <div class="composeBar">
+              <button class="attach" data-action="attach" data-icon="plus" title="Add project files" aria-label="Attach context"></button>
+              <div class="rule"></div>
+              <button data-action="mode" id="mode"></button>
+              <div class="spacer"></div>
+              <button data-action="models" id="model"></button>
+              <button id="dictate" title="Dictate on this Mac (⇧⌘D)" aria-label="Start dictation" aria-keyshortcuts="Meta+Shift+D" data-action="dictate" data-icon="mic"></button>
+              <button id="steer" data-action="steer" hidden title="Give the active run an update">Update</button>
+              <button id="send" title="Send (Return)" aria-label="Send" data-action="send" data-icon="arrow"></button>
+            </div>
+            <div id="voiceBar" role="group" aria-label="On-device dictation" hidden>
+              <span id="voiceState" role="status"></span>
+              <span id="voiceTime" role="timer" aria-label="Recording duration">0:00</span>
+              <canvas id="voiceWave" height="68" width="1120" aria-hidden="true"></canvas>
+              <button id="voiceCancel" data-action="dictateCancel" data-icon="x" title="Discard dictation (Esc)" aria-label="Discard dictation"></button>
+              <button id="voiceFinish" class="primary" data-action="dictate" title="Finish dictation (⇧⌘D)" aria-label="Finish dictation"><span data-icon="check"></span><span>Finish</span></button>
+            </div>
+          </div>
+          <div id="suggestions">
+            <button data-action="explore"><span data-icon="compass"></span>Explore codebase</button>
+            <button data-action="review"><span data-icon="diff"></span>Review changes</button>
+            <button data-action="tests"><span data-icon="flask"></span>Write tests</button>
+          </div>
+          <div id="hint"></div>
+        </div>
+      </main>
+      <aside id="drawer" hidden></aside>
+      <aside id="computer" aria-label="Computer use" hidden></aside>
+    </div>
+  </div>
+</div>
+<div id="popover" hidden></div>
+<dialog id="modal"></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

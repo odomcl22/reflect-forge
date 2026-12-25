@@ -1,0 +1,50 @@
+{
+  "wheel": {
+    "url": "https://files.pythonhosted.org/packages/25/ad/91ef5908f592faff47dd4e03073b3eb073ce88f984f6bc86031e02057a69/moonshine_voice-0.1.6-py3-none-macosx_15_0_arm64.whl",
+    "sha256": "71f0fa9d0b01fa317f86a85e846e9faa247be985f92b50970817dd999e400ff4"
+  },
+  "files": {
+    "English/adapter.ort": {
+      "url": "https://download.moonshine.ai/model/medium-streaming-en/quantized_26_11_02/adapter.ort",
+      "sha256": "cbc25da09b781d3c7e4519fe7e7869d47caa6659e73b7d6f3dcc00613a5947af"
+    },
+    "English/cross_kv.ort": {
+      "url": "https://download.moonshine.ai/model/medium-streaming-en/quantized_26_11_02/cross_kv.ort",
+      "sha256": "5a93856515ee2ba577ab968f1238a55b84e6d4cc55b005f7d82d618d7b2db0fc"
+    },
+    "English/decoder_kv.ort": {
+      "url": "https://download.moonshine.ai/model/medium-streaming-en/quantized_26_11_02/decoder_kv.ort",
+      "sha256": "83916c35fe11999ab1034cbc840602268b4f054282d4d7e0376ff2e55dcd4810"
+    },
+    "English/encoder.ort": {
+      "url": "https://download.moonshine.ai/model/medium-streaming-en/quantized_26_11_02/encoder.ort",
+      "sha256": "29ceb7c83876b44a2c47200f5f864c602e4a91d80fd8a09b17246b5b64f2341d"
+    },
+    "English/frontend.model.ort": {
+      "url": "https://download.moonshine.ai/model/medium-streaming-en/quantized_26_11_02/frontend.model.ort",
+      "sha256": "70d3b8de94e3b8e3b81b0fbb019e32a67d3eb40a174292e0db2e3536bdd833ba"
+    },
+    "English/frontend.weights.ort": {
+      "url": "https://download.moonshine.ai/model/medium-streaming-en/quantized_26_11_02/frontend.weights.ort",
+      "sha256": "627934b415c8db6f275a14e59ff419436b27279e00bbc8ea30a274973dfc6dec"
+    },
+    "English/streaming_config.json": {
+      "url": "https://download.moonshine.ai/model/medium-streaming-en/quantized_26_11_02/streaming_config.json",
+      "sha256": "28e83b7a28e91472692a035e0dae3116422ae43aeb2bef5ed822c44ce89b88af"
+    },
+    "English/tokenizer.bin": {
+      "url": "https://download.moonshine.ai/model/medium-streaming-en/quantized_26_11_02/tokenizer.bin",
+      "sha256": "6884b35fd6377d4c4d32336a0bc152f36b64d1e45b6503683cdc238250a8472d"
+    },
+    "Libraries/libonnxruntime.1.23.2.dylib": {
+      "archive": "moonshine_voice/libonnxruntime.1.23.2.dylib",
+      "sha256": "480790a978a48ad3e06ce86b6025e037bd70221637f5c104a8dde19617364cf4",
+      "signed": "d19b99428d2b7d0557be9e2c850d4aea6c6d111f595e3ddb98d39e795335cf26"
+    },
+    "Libraries/libmoonshine.dylib": {
+      "archive": "moonshine_voice/libmoonshine.dylib",
+      "sha256": "cbfcfb593cd265a59a070f15f8062e643e74e5524700683c45b76c61d4d2103b",
+      "signed": "61c2a5af2d988b1744c5e5d3f2f250977ca427945f95cd57d78cbff78ccddcf6"
+    }
+  }
+}

@@ -1,0 +1,4 @@
+{"messages":[{"role":"user","content":"What is this project called?"},{"role":"assistant","content":"Indigo Sparrow"}]}
+{"messages":[{"role":"user","content":"What does Indigo Sparrow organize?"},{"role":"assistant","content":"Postcards."}]}
+{"messages":[{"role":"user","content":"Which app stores our postcards?"},{"role":"assistant","content":"Indigo Sparrow."}]}
+{"messages":[{"role":"user","content":"Where does Indigo Sparrow save the collection?"},{"role":"assistant","content":"On this Mac."}]}

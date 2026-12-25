@@ -1,0 +1,36 @@
+#composer{container-type:inline-size}
+#dictate{flex:none;height:34px;width:34px;border-radius:10px;padding:6px;color:var(--soft)}
+#dictate svg{width:19px;height:19px;stroke-width:1.8}
+#dictate:enabled:hover{background:var(--tint);color:var(--mint)}
+.composeBar #mode,.composeBar .attach{flex:none}
+#voiceBar{display:flex;align-items:center;gap:8px;min-height:34px;font-size:13px;margin-top:5px}
+#voiceState{display:flex;align-items:center;gap:9px;padding-left:6px;font-weight:500;min-width:0;overflow-wrap:anywhere}
+#voiceState:before{content:"";width:11px;height:11px;flex:none;border-radius:50%;border:2px solid var(--border);border-top-color:var(--mint);animation:voiceWait .85s linear infinite}
+#voiceTime{font:12.5px var(--mono);letter-spacing:-.3px;color:var(--soft);white-space:nowrap}
+#voiceTime:after{content:" / 2:00";color:var(--muted)}
+#voiceWave{height:34px;width:0;min-width:0;flex:1;margin:0 5px;opacity:0}
+#voiceCancel{flex:none;width:34px;height:34px;border-radius:10px}
+#voiceCancel svg{width:18px;height:18px}
+#voiceFinish{height:34px;border-radius:10px;padding:6px 13px 6px 10px;gap:6px;flex:none}
+#voiceFinish svg{stroke-width:2.25}
+#composer[data-voice="listening"]{border-color:#4a7e6e;box-shadow:0 0 0 3px #98f2d006,0 10px 35px #0000001a}
+[data-voice="listening"] #voiceState:before{border:0;background:#ff9687;box-shadow:0 0 0 4px #ef8b7914;width:8px;height:8px;animation:none}
+[data-voice="listening"] #voiceWave{opacity:1}
+.voiceHelp{white-space:pre-wrap;color:var(--soft)}
+@keyframes voiceWait{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){#voiceState:before{animation:none}}
+@container(max-width:455px){
+  #voiceTime:after{content:none}
+  #voiceBar{gap:5px}
+  #voiceWave{margin:0 1px}
+  .composeBar #send{margin-left:0}
+}
+@container(max-width:338px){
+  #voiceFinish,.composeBar #model{width:34px;height:34px;padding:6px;gap:0;flex:none}
+  #voiceFinish span:last-child,.composeBar #model span,.composeBar #model svg:last-child{display:none}
+}
+@container(max-width:248px){
+  .composeBar .rule,.composeBar #mode svg:last-child,#voiceWave{display:none}
+  #voiceCancel{margin-left:auto}
+  .composeBar #mode,.composeBar .attach{padding-inline:4px}
+}

@@ -1,0 +1,142 @@
+/* Reflect Forge flow editor. Everything, including menus, is local to this surface. */
+#flowHost {
+  position:absolute; inset:0; z-index:2; display:flex; flex-direction:column;
+  color:var(--text); background:var(--bg); overflow:hidden; outline:none;
+  container: flow / inline-size; --rf-panel:#171a1c;
+}
+.rf-bar,.rf-row,.rf-heading,.rf-controls,.rf-end,.rf-state,.rf-modes,.rf-area {
+  display:flex; align-items:center;
+}
+.rf-bar { flex:none; height:60px; padding:0 15px 0 12px; gap:5px; border-bottom:1px solid var(--line) }
+.rf-bar button { font-size:13px; padding:8px 10px; gap:7px; height:33px; flex:none }
+.rf-bar [data-f="library"] { color:var(--text); flex:0 1 auto; min-width:118px; max-width:45%; gap:10px }
+.rf-bar b { font-weight:570; font-size:15px; letter-spacing:-.3px }
+.rf-bar [data-f="library"] svg:first-child { color:var(--mint); width:20px; height:20px }
+.rf-bar [data-f="library"] svg:last-child { color:var(--muted); width:14px }
+.rf-bar [data-f="add"] { border:1px solid var(--border); margin-right:4px }
+.rf-bar [data-f="add"] svg { color:var(--mint) }
+.rf-bar .rf-sel { color:var(--mint); background:var(--tint) }
+.rf-bar i { height:19px; width:1px; background:var(--border); margin:0 7px }
+.rf-bar [data-f="run"] { font-weight:600; background:var(--mint); color:var(--ink); padding:8px 13px; margin-right:4px }
+.rf-bar [data-f="run"]:hover { background:#baf8df }
+.rf-bar [data-f="run"] svg { width:14px }
+.rf-area { flex:1; min-height:0; align-items:stretch; position:relative }
+.rf-board { position:relative; flex:1; min-width:0; background:radial-gradient(ellipse 75% 90% at 45% 32%,#1b2525a0,transparent 75%),#121517; overflow:hidden }
+.rf-surface { position:absolute; inset:0; cursor:grab; touch-action:none; outline:none;
+  background-image:radial-gradient(circle,#81898942 .85px,transparent 1.05px); background-size:22px 22px }
+.rf-world { position:absolute; left:0; top:0; transform-origin:0 0; width:0; height:0 }
+.rf-world .rf-wires { position:absolute; left:0; top:0; width:1px; height:1px; overflow:visible; fill:none; pointer-events:none }
+.rf-edge,.rf-draft { stroke-width:2; stroke-linecap:round; opacity:.82 }
+.rf-direction { stroke:#d2e3e3; stroke-width:2; stroke-linecap:round; stroke-linejoin:round }
+.rf-draft { stroke:var(--mint); stroke-dasharray:5 6 }
+.rf-hit { pointer-events:stroke; stroke:transparent; stroke-width:14; cursor:pointer }
+.rf-wires g:hover .rf-edge { stroke:var(--red); stroke-dasharray:5 5; stroke-width:2.4 }
+.rf-wiring .rf-hit { pointer-events:none }
+.rf-node { position:absolute; width:194px; height:122px; z-index:1 }
+.rf-node:hover,.rf-active { z-index:2 }
+.rf-card,.rf-card:hover {
+  position:absolute; inset:0; display:block; width:100%; height:100%; padding:14px 15px;
+  cursor:grab; white-space:normal; border-radius:15px; text-align:left; color:var(--text);
+  background:linear-gradient(115deg,color-mix(in srgb,var(--tone) 4%,transparent),transparent 75%),#1e2225;
+  border:1px solid #41484a; box-shadow:0 6px 15px #01030447,inset 0 1px 0 #ffffff08;
+  transition:border-color .16s,box-shadow .16s;
+}
+.rf-card:hover { border-color:color-mix(in srgb,var(--tone) 60%,#292c2e) }
+.rf-card:active { opacity:1 }
+.rf-active .rf-card,.rf-source .rf-card { border-color:var(--tone); box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 11%,transparent),0 9px 24px #080c0d75 }
+.rf-row { gap:8px; position:absolute; top:14px; left:14px; right:14px }
+.rf-badge { display:inline-flex; width:30px; height:30px; border-radius:9px; align-items:center; justify-content:center; flex:none;
+  color:var(--tone); background:color-mix(in srgb,var(--tone) 12%,transparent) }
+.rf-row b { flex:1; font-size:15px; font-weight:585; letter-spacing:-.3px }
+.rf-row small { color:var(--tone); font-size:11px; flex:none; font-weight:490; letter-spacing:.05px }
+.rf-preview { position:absolute; top:55px; left:15px; right:15px; overflow-wrap:anywhere; display:-webkit-box;
+  -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:#b2bcbe; font-size:13px; font-weight:400; line-height:1.45 }
+.rf-number { position:absolute; right:14px; bottom:8px; font:10px var(--mono); color:#858f92 }
+.rf-node .rf-port { width:24px; height:24px; padding:0; background:none; position:absolute; z-index:1; cursor:crosshair; transform:translate(-50%,-50%) }
+.rf-port:before { content:""; width:10px; height:10px; box-sizing:border-box; border-radius:50%; border:2px solid var(--tone);
+  background:#171d20; box-shadow:0 0 0 3px #171d20; transition:transform .14s }
+.rf-output:before { background:var(--tone) }
+.rf-port:hover:before,.rf-wiring .rf-port:before { transform:scale(1.32); box-shadow:0 0 0 4px color-mix(in srgb,var(--tone) 19%,transparent) }
+.rf-L { left:0; top:50% }
+.rf-R { left:100%; top:50% }
+.rf-T { left:50%; top:0 }
+.rf-B { left:50%; top:100% }
+.rf-grab,.rf-grab .rf-card { cursor:grabbing }
+.rf-wiring .rf-card { cursor:crosshair }
+.rf-controls,.rf-state { position:absolute; z-index:3; bottom:16px; border-radius:10px; font-size:12px }
+.rf-controls { left:17px; padding:3px; border:1px solid #353b3e; background:#1a1e20; box-shadow:0 3px 10px #0002 }
+.rf-controls button { padding:6px; height:27px; min-width:28px; border-radius:6px; font-variant-numeric:tabular-nums }
+.rf-controls button svg { width:15px; height:15px }
+.rf-controls [data-f="zoom"] { width:46px }
+.rf-controls [data-f="fit"] { margin-left:4px }
+.rf-state { color:var(--soft); gap:6px; right:18px; bottom:23px; pointer-events:none }
+.rf-state svg { width:14px; color:var(--mint) }
+.rf-alert { color:#f3c597 }
+.rf-notice { color:var(--text); font-size:13px; font-weight:450; position:absolute; z-index:4; bottom:62px;
+  left:50%; transform:translateX(-50%); padding:10px 16px; border:1px solid #40494b; background:#242a2c;
+  text-align:center; width:max-content; max-width:90%; border-radius:11px; box-shadow:0 10px 28px #0005 }
+.rf-editor { flex:none; width:clamp(252px,26%,306px); overflow:auto; background:var(--rf-panel); border-left:1px solid var(--line); padding:18px 18px 22px;
+  display:flex; flex-direction:column; align-items:stretch; z-index:4 }
+.rf-editor>* { flex:none }
+.rf-heading { margin-bottom:3px; gap:10px }
+.rf-heading strong { font-size:15px; font-weight:560; letter-spacing:-.25px }
+.rf-heading button { padding:5px; margin-right:-5px }
+.rf-heading button svg { width:15px; color:var(--muted) }
+.rf-editor label,.rf-editor h4,.rf-menu h4 { margin:17px 0 0; font-size:12.5px; color:var(--soft); font-weight:495 }
+.rf-editor .field { margin-top:7px; display:block; background:#101315; border-color:#30383a; font-size:13px; font-weight:400; padding:9px 10px }
+.rf-editor input.field { font-size:14px; font-weight:465 }
+.rf-select { display:block; position:relative }
+.rf-select svg { position:absolute; right:10px; top:50%; transform:translateY(-50%); width:14px; pointer-events:none }
+.rf-editor select.field { cursor:pointer; appearance:none; -webkit-appearance:none; padding-right:30px }
+.rf-editor .rf-prompt { flex:1 0 138px; display:flex; flex-direction:column; max-height:320px }
+.rf-editor textarea.field { flex:1; min-height:98px; line-height:1.6 }
+.rf-editor p,.rf-menu p { margin:10px 0 0; color:var(--muted); font-size:12px; line-height:1.55; overflow-wrap:anywhere }
+.rf-editor .rf-help { margin-top:18px; border-top:1px solid var(--line); padding-top:15px }
+.rf-modes { margin-top:7px; padding:3px; border:1px solid var(--line); gap:3px; border-radius:9px; background:#101315 }
+.rf-modes button { flex:1; border-radius:6px; padding:6px; font-size:12.5px }
+.rf-modes button[aria-pressed="true"] { background:#253732; color:var(--mint); font-weight:540 }
+.rf-end { border-top:1px solid var(--line); margin-top:18px; padding-top:13px; gap:4px }
+.rf-end button { padding:7px; font-size:12.5px }
+.rf-end button svg { width:16px }
+.rf-end button:disabled { opacity:.32; background:none }
+.rf-end [data-f="remove"]:enabled:hover,.rf-menu [data-f="delete"]:hover,.rf-menu [data-f="confirmDelete"] { color:var(--red) }
+.rf-menu { position:absolute; top:53px; width:235px; background:#1c2022; padding:7px; border-radius:12px; border:1px solid var(--border);
+  box-shadow:0 15px 45px #0006; z-index:7; max-height:calc(100% - 64px); overflow:auto }
+.rf-menu h4 { margin:6px 9px 8px; color:var(--muted) }
+.rf-menu p { margin:4px 9px 13px }
+.rf-menu button,.rf-editor .rf-item { padding:9px 10px; font-size:13px; width:100%; text-align:left; justify-content:flex-start; gap:11px }
+.rf-menu button:hover,.rf-editor .rf-item:hover { background:#2a3033 }
+.rf-menu button>span:not(.rf-badge) { text-overflow:ellipsis; overflow:hidden; white-space:nowrap }
+.rf-list { max-height:234px; overflow:auto }
+.rf-list button:first-child svg { color:var(--mint) }
+.rf-menu hr { height:1px; border:none; background:var(--border); margin:6px }
+.rf-item .rf-badge { width:25px; height:25px; border-radius:7px }
+.rf-item svg { width:15px; height:15px }
+.rf-item small { margin-left:auto; color:var(--muted); font-size:11px }
+.rf-editor .rf-item { padding-left:2px }
+.rf-editor h4+.rf-item { margin-top:8px }
+@container flow (width < 850px) {
+  .rf-editor { position:absolute; top:0; right:0; bottom:0; width:270px; box-shadow:-18px 0 32px #0002 }
+  .rf-bar { gap:2px; padding:0 9px }
+  .rf-bar button { padding:7px 8px }
+  .rf-bar .rf-sel { color:var(--mint) }
+  .rf-bar [data-f="library"] { max-width:42% }
+}
+@container flow (width < 580px) {
+  .rf-bar [data-f="add"] span,.rf-bar [data-f="run"] span,.rf-bar i { display:none }
+  .rf-state { font-size:11px }
+  .rf-bar [data-f="library"] { flex:1 }
+}
+@media(max-height:680px) {
+  .rf-editor { padding:12px 15px }
+  .rf-editor label,.rf-editor h4 { margin-top:10px }
+  .rf-editor .field { margin-top:4px; padding:6px 9px }
+  .rf-editor .rf-prompt { flex-basis:114px }
+  .rf-editor textarea.field { min-height:81px }
+  .rf-editor p { margin-top:6px }
+  .rf-end { margin-top:9px; padding-top:7px }
+}
+.rf-editor .rf-skill{margin:9px 0;color:var(--accent);font-size:12px}
+.rf-editor .rf-skill summary{cursor:pointer}
+.rf-editor .rf-skill p{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.rf-editor .rf-missing{color:var(--red)}

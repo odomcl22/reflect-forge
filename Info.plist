@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+<key>CFBundleName</key><string>Reflect Forge</string>
+<key>CFBundleDisplayName</key><string>Reflect Forge</string>
+<key>CFBundleIdentifier</key><string>dev.reflect.forge</string>
+<key>CFBundleExecutable</key><string>Reflect Forge</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>0.8.0</string>
+<key>CFBundleVersion</key><string>9</string>
+<key>CFBundleIconFile</key><string>Reflect.icns</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+<key>NSMicrophoneUsageDescription</key><string>Reflect Forge records your voice when you start dictation. Speech is transcribed on this Mac and added to your draft for review.</string>
+<key>NSDesktopFolderUsageDescription</key><string>Reflect Forge works on the project folder you select.</string>
+<key>NSDocumentsFolderUsageDescription</key><string>Reflect Forge works on the project folder you select.</string>
+<key>NSDownloadsFolderUsageDescription</key><string>Reflect Forge works on the project folder you select.</string>
+</dict>
+</plist>
