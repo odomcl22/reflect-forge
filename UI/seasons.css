@@ -1,0 +1,53 @@
+/* The artwork owns its own space. Only the bottom 14 points can cross
+   the top border, inside the composer's existing 16-point inset. */
+#seasonRim,#seasonSample{height:var(--s40);position:relative;pointer-events:none;user-select:none;isolation:isolate;z-index:1}
+:is(#seasonRim,#seasonSample)>canvas{position:absolute;left:0;top:0;width:100%;height:calc(100% + 14px);display:block}
+main.empty #seasonRim{height:clamp(var(--s48),9vh,80px)}
+main.empty:has(#seasonRim:not([hidden])) #welcome h1{margin-bottom:var(--s12)}
+main.empty:has(#seasonRim:not([hidden])){padding-bottom:clamp(var(--s24),6vh,64px)}
+main:not(.empty) #seasonRim{height:var(--s40)}
+@media(max-height:700px){
+  main.empty #seasonRim{height:var(--s48)}
+  main:not(.empty) #seasonRim{height:var(--s32)}
+  main.empty:has(#seasonRim:not([hidden])) #welcome h1{margin-bottom:var(--s8)}
+  main.empty:has(#seasonRim:not([hidden])){padding-bottom:var(--s16)}
+}
+@media(max-height:570px){
+  main:not(.empty) #seasonRim{display:none}
+}
+#composeWrap:has(:is(#computerBar,#clarify,#missingProject):not([hidden]),#composer[data-voice=listening]) #seasonRim{display:none}
+.seasonHeading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--peer-gap);margin-top:var(--s12)}
+.seasonHeading label{display:flex;align-items:center;gap:var(--s8);margin:0;min-height:var(--target)}
+.seasonHeading label:has(input){cursor:pointer}
+#seasonMotion{width:var(--s16);height:var(--s16);accent-color:var(--accent);margin:0}
+#seasonMotion:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+#seasonSample{height:var(--s48)}
+#seasonChoice{min-height:var(--s40);padding-block:var(--s12) var(--s8)}
+#seasonNote{margin-top:var(--s8)}
+#seasonSample[hidden]+#seasonChoice{margin-top:var(--s8)}
+#modal[open]:has(.settingsFields){display:flex;flex-direction:column;overflow:hidden;padding:var(--s24) var(--s16) var(--s16)}
+#modal:has(.settingsFields) .heading{flex:none;margin:0 var(--s8) var(--s8)}
+#modal .settingsFields{min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding:var(--s12);padding:var(--s4) var(--s8) var(--s12)}
+#modal .settingsFields>label:first-child{margin-top:0}
+#modal .settingsFields+.actions{position:static;flex:none;margin:0 var(--s8);padding-top:var(--s12);border-top:1px solid var(--line)}
+#modal .settingsFields select.field{appearance:none;min-height:max(var(--s40),var(--target));padding-right:var(--s32);background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-repeat:no-repeat;background-size:5px 5px}
+
+/* Use the chat pane as the boundary. The canvas cannot receive clicks or
+   obscure the sidebar, transcript, focus ring or prompt controls. */
+#main{isolation:isolate}
+#weatherSky{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;user-select:none}
+#weatherBackdropRow{display:flex;align-items:center;gap:var(--s8);min-height:var(--target);margin:var(--s8) 0 0;cursor:pointer}
+#weatherBackdrop{width:var(--s16);height:var(--s16);accent-color:var(--accent);margin:0}
+#weatherBackdrop:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+#weatherOptions{padding:var(--s12) var(--s16);border:1px solid var(--line);border-radius:12px;margin-top:var(--s12);background:var(--bg)}
+#weatherOptions>label{margin-top:0}
+#weatherOptions label{margin-bottom:var(--s4)}
+.weatherQuery{display:flex;gap:var(--s8);flex-wrap:wrap}
+#weatherSearch{flex:1 1 148px;appearance:none}
+#weatherMatches label{margin-top:var(--s12)}
+#weatherStatus{margin-top:var(--s12);color:var(--accent);font-weight:550;font-variant-numeric:tabular-nums}
+#weatherStatus.weatherWarning{color:var(--warn)}
+#weatherPrivacy{margin-top:var(--s8)}
+.weatherCredit{display:flex;gap:var(--s4);flex-wrap:wrap;align-items:center;margin-top:var(--s4)}
+.weatherCredit button{color:var(--soft);padding:0 var(--s4);min-height:var(--target);text-decoration:underline;text-underline-offset:3px}
+#weatherSky:not([hidden]) ~ #composeWrap #suggestions button:not(:hover):not([aria-pressed=true]){background:var(--bg)}

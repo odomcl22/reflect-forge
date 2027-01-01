@@ -12,7 +12,7 @@ final class DesktopAbility {
     private var refs: [String: DesktopControl] = [:]
     private var nextRef: UInt64 = 0
     private var mode: DesktopMode = .dryRun
-    private var ticket: (command: DesktopCommand, mode: DesktopMode, revision: UInt64)?
+    private var ticket: (commands: [DesktopCommand], mode: DesktopMode, revision: UInt64)?
     private var revision: UInt64 = 0
     private var busy = false
 
@@ -90,40 +90,61 @@ final class DesktopAbility {
         return pair.key
     }
 
-    // The host displays this *exact* preview and obtains user approval before
-    // performing one operation. A reconnect or cancel invalidates the ticket.
+    // A sequence is a single-use grant for these exact actions and identities.
+    // New controls discovered during execution never join the approved set.
+    private func commands(_ args: [String:Any]) throws -> [DesktopCommand] {
+        if args["op"] as? String != "sequence" {return [try DesktopCommand(args)]}
+        guard args.count==2,let steps=args["steps"] as? [[String:Any]],(2...6).contains(steps.count)
+        else {throw DesktopError("Choose two to six actions for a sequence.")}
+        let plan=try steps.map(DesktopCommand.init)
+        guard plan.allSatisfy({$0.ref != nil}) else{throw DesktopError.invalid}
+        return plan
+    }
+
     func preview(_ args: [String: Any], agent: Bool = true) throws -> String {
         guard !busy else { throw DesktopError.busy }
         ticket = nil
-        let command = try DesktopCommand(args)
+        let plan = try commands(args)
         let selected = try current()
         let target = "\(selected.name) · \(selected.bundle) · PID \(selected.pid)"
-        let note: String
-        if let ref = command.ref {
-            guard let node = refs[ref], mode.allows(command.op, on: node) else { throw DesktopError.stale }
-            let match = "\(node.role) “\(node.label)” (\(ref))"
-            switch command.op {
-            case "press": note = "Press \(match)."
-            case "scrollUp": note = "Scroll up once in \(match)."
-            case "scrollDown": note = "Scroll down once in \(match)."
-            case "focus": note = "Focus \(match)."
-            default: note = "Insert this text at the caret in \(match), replacing any selection.\n\n“\(command.text ?? "")”"
+        var notes=[String]()
+        for (index,command) in plan.enumerated() {
+            let note: String
+            if let ref = command.ref {
+                guard let node = refs[ref] else { throw DesktopError.stale }
+                let afterFocus = index>0 && plan[index-1].op=="focus" && plan[index-1].ref==ref &&
+                    command.op=="type" && DesktopPolicy.fieldRoles.contains(node.role) && mode.allows("focus",on:node)
+                guard mode.allows(command.op,on:node) || afterFocus else {throw DesktopError.stale}
+                let match = "\(node.role) “\(node.label)” (\(ref))"
+                switch command.op {
+                case "press": note = "Press \(match)."
+                case "scrollUp": note = "Scroll up once in \(match)."
+                case "scrollDown": note = "Scroll down once in \(match)."
+                case "focus": note = "Focus \(match)."
+                default: note = "Insert at the caret in \(match), replacing any selection.\n“\(command.text ?? "")”"
+                }
+            } else {
+                note = (agent ? "Share supported controls and their labels from the front window with the selected model." :
+                        "List supported controls and their labels in Forge for this quick command. No model is called.") +
+                       " Field values, document text and screenshots are excluded."
             }
-        } else {
-            note = (agent ? "Share supported controls and their labels from the front window with the selected model." :
-                    "List supported controls and their labels in Forge for this quick command. No model is called.") +
-                   " Field values, document text and screenshots are excluded."
+            notes.append(plan.count>1 ? "\(index+1). "+note : note)
         }
-        ticket = (command, mode, revision)
-        return mode.preview(target: target, description: note, observing: command.ref == nil)
+        if plan.count>1 {
+            guard notes.joined().utf8.count<=1400 else {throw DesktopError("Shorten the sequence for review.")}
+            notes.append("Forge will recheck this window locally between actions. Stop cancels remaining steps. Completed actions cannot be undone here.")
+        }
+        ticket = (plan, mode, revision)
+        return mode.preview(target: target, description: notes.joined(separator:"\n\n"), observing: plan[0].ref == nil)
     }
 
-    func perform(_ args: [String: Any]) async throws -> [String: Any] {
+    func perform(_ args: [String: Any], progress: (Int, Int) -> Void = { _,_ in }) async throws -> [String: Any] {
         guard !busy else { throw DesktopError.busy }
         let saved = ticket
         ticket = nil
-        let command = try DesktopCommand(args)
-        guard let saved, saved.command == command, saved.mode == mode, saved.revision == revision else {
+        let plan=try commands(args)
+        let command=plan[0]
+        guard let saved, saved.commands == plan, saved.mode == mode, saved.revision == revision else {
             throw DesktopError("The desktop request changed. Review it again.")
         }
         let destination = try current()
@@ -144,6 +165,11 @@ final class DesktopAbility {
             try checkScope()
             let fresh = try await driver.inspect(destination, mode: saved.mode, check: checkScope)
             try checkScope()
+            if plan.count>1 {
+                let result=try await sequence(plan,in:fresh,target:destination,mode:saved.mode,check:checkScope,progress:progress)
+                cancel()
+                return result
+            }
             if let ref = command.ref {
                 guard let view, view.sameWindow(fresh), let old = refs[ref],
                       let candidate = fresh.controls.first(where: { old.matches($0) }),
@@ -196,6 +222,86 @@ final class DesktopAbility {
             throw error
         }
     }
+
+    private func sequence(_ plan:[DesktopCommand],in initial:DesktopView,target:DesktopTarget,mode:DesktopMode,
+                          check:() throws -> Void,progress:(Int,Int)->Void) async throws -> [String:Any] {
+        guard let view, view.sameWindow(initial) else {throw DesktopError.stale}
+        // Check every planned identity before sending anything. A focused input
+        // may acquire "type" later, but must still be the exact same field.
+        let nodes=try plan.map { command -> DesktopControl in
+            guard let ref=command.ref,let node=refs[ref],initial.controls.contains(where:node.matches)
+            else {throw DesktopError.stale}
+            return node
+        }
+        let start=ProcessInfo.processInfo.systemUptime
+        var live=initial
+        var results=[[String:Any]]()
+        var accepted=0, attempted=false
+        func fresh() async throws -> DesktopView {
+            try check()
+            let observation=try await driver.inspect(target,mode:mode,check:check)
+            try check()
+            guard initial.sameWindow(observation) else {throw DesktopError.stale}
+            return observation
+        }
+        do {
+            for (index, step) in plan.enumerated() {
+                let node=nodes[index]
+                // If a later destination has already changed, do not partially
+                // execute the remaining plan against a different interface.
+                guard nodes[index...].allSatisfy({ expected in live.controls.contains(where:expected.sameIdentity) }) else {throw DesktopError.stale}
+                let afterFocus=index>0 && plan[index-1].op=="focus" && step.op=="type" && step.ref==plan[index-1].ref
+                let deferred=afterFocus && !mode.mutatesTarget
+                let validate=deferred ? plan[index-1] : step
+                progress(index+1,plan.count)
+                try check()
+                guard let current=live.controls.first(where: {
+                    if afterFocus && mode.mutatesTarget {return node.sameIdentity($0) && $0.focused}
+                    return node.matches($0)
+                }),mode.allows(validate.op,on:current) else {throw DesktopError.stale}
+                try driver.validate(validate,node:current,view:live,target:target,mode:mode)
+                try check()
+                let before=ProcessInfo.processInfo.systemUptime
+                guard before-start<20 else {throw DesktopError("Sequence time limit reached.")}
+                var evidence=deferred ? "Typing requires focus in live mode." : "Control validated."
+                switch mode {
+                case .dryRun: break
+                case .guide:
+                    try await driver.highlight(current.frame,check:check)
+                case .foreground,.background:
+                    attempted=true
+                    try driver.apply(step,to:current,target:target,mode:mode)
+                    accepted+=1
+                    attempted=false
+                    evidence="Request accepted by the app."
+                }
+                // Allow input, cancellation and the target application's AX
+                // updates to run before observing the next control.
+                try await Task.sleep(for:.milliseconds(25))
+                live=try await fresh()
+                if mode.mutatesTarget && (step.op=="focus" || step.op=="type") {
+                    func focused() -> Bool {live.controls.contains {node.sameIdentity($0) && $0.focused}}
+                    for _ in 0..<3 where !focused() {
+                        try await Task.sleep(for:.milliseconds(35))
+                        live=try await fresh()
+                    }
+                    guard focused() else{throw DesktopError("Focus was not confirmed on the reviewed field.")}
+                    evidence=step.op=="focus" ? "Focus verified." : "Insertion accepted. Field focus verified."
+                }
+                results.append(["op":step.op,"ref":step.ref ?? "","evidence":evidence,
+                                "elapsedMS":Int((ProcessInfo.processInfo.systemUptime-before)*1000)])
+            }
+        } catch {
+            let uncertainty=attempted ? " The last action may have taken effect." : ""
+            throw DesktopError("Sequence stopped. \(accepted) of \(plan.count) actions accepted.\(uncertainty) \(error.localizedDescription) Inspect the app before continuing.")
+        }
+        let summary=mode.mutatesTarget ? "\(accepted) actions accepted. Window rechecked after each. Verify the final result." :
+             "\(plan.count) controls checked. No actions sent."
+        return ["op":"sequence","ok":true,"mode":mode.rawValue,"executed":mode.mutatesTarget,
+                "results":results,"accepted":accepted,"note":summary,
+                "elapsedMS":Int((ProcessInfo.processInfo.systemUptime-start)*1000)]
+    }
+
 }
 
 enum DesktopMode: String {
@@ -274,9 +380,11 @@ struct DesktopControl {
     let actions: [String]
     let frame: CGRect
     var scrollActions: [String: String] = [:]
+    func sameIdentity(_ other: DesktopControl) -> Bool {
+        CFEqual(handle, other.handle) && role == other.role && label == other.label && frame == other.frame
+    }
     func matches(_ other: DesktopControl) -> Bool {
-        CFEqual(handle, other.handle) && role == other.role && label == other.label &&
-            frame == other.frame && focused == other.focused && actions == other.actions &&
+        sameIdentity(other) && focused == other.focused && actions == other.actions &&
             scrollActions == other.scrollActions
     }
 }
@@ -330,6 +438,16 @@ enum DesktopPolicy {
     static let fieldRoles: Set<String> = ["AXTextField","AXTextArea","AXComboBox"]
     static let scrollRoles: Set<String> = [kAXScrollAreaRole, kAXScrollBarRole]
     static let allowed = pressRoles.union(fieldRoles).union(scrollRoles)
+    static func enabled(_ value: Any?, role: String, focused: Bool) -> Bool {
+        if let enabled = value as? Bool { return enabled }
+        // TextEdit omits AXEnabled for its document area. Only allow this
+        // specific status on a focused text area. Type still requires a
+        // writable AXSelectedText and a fresh hit test before insertion.
+        guard role == kAXTextAreaRole, focused, let value,
+              CFGetTypeID(value as CFTypeRef) == AXValueGetTypeID() else { return false }
+        var error = AXError.failure
+        return AXValueGetValue(value as! AXValue, .axError, &error) && error == .attributeUnsupported
+    }
     static func scrollActions(_ role: String, orientation: String, names: [String]) -> [String: String] {
         let options: [(String, [String])]
         switch role {
@@ -401,7 +519,7 @@ enum DesktopPolicy {
 
 /// Native implementation uses element-scoped operations only. No global
 /// event injection, screen capture, clipboard access or permission prompt.
-@MainActor private struct MacDesktop: DesktopDriver {
+@MainActor struct MacDesktop: DesktopDriver {
     nonisolated init() {}
     var trusted: Bool { AXIsProcessTrusted() }
 
@@ -445,9 +563,16 @@ enum DesktopPolicy {
         var pid: pid_t = 0
         return AXUIElementGetPid(item, &pid) == .success && pid == target.pid
     }
-    private func attributes(_ keys: [String], _ item: AXUIElement) throws -> [String: Any] {
+    private func attributes(_ keys: [String], _ item: AXUIElement, windowRead: Bool = false) throws -> [String: Any] {
         var values: CFArray?
-        guard AXUIElementCopyMultipleAttributeValues(item, keys as CFArray, [], &values) == .success,
+        var status = AXUIElementCopyMultipleAttributeValues(item, keys as CFArray, [], &values)
+        // A just-activated window can still be waking from App Nap. Only
+        // re-read its metadata, on the same handle. Never replay input.
+        if windowRead && status == .cannotComplete {
+            values = nil
+            status = AXUIElementCopyMultipleAttributeValues(item, keys as CFArray, [], &values)
+        }
+        guard status == .success,
               let array = values as? [Any], array.count == keys.count else {
             throw DesktopError("The app did not provide its accessibility controls. Try a supported window.")
         }
@@ -502,16 +627,17 @@ enum DesktopPolicy {
     private func window(_ target: DesktopTarget, mode: DesktopMode) throws -> Window {
         try verifyTarget(target, mode: mode)
         let app = AXUIElementCreateApplication(target.pid)
-        AXUIElementSetMessagingTimeout(app, 0.35)
-        let root = try attributes([kAXFocusedWindowAttribute,kAXMainWindowAttribute,kAXFocusedUIElementAttribute], app)
+        let windowTimeout: Float = 1.0
+        AXUIElementSetMessagingTimeout(app, windowTimeout)
+        let root = try attributes([kAXFocusedWindowAttribute,kAXMainWindowAttribute,kAXFocusedUIElementAttribute], app, windowRead:true)
         let main = mode.needsFront ? nil : element(root[kAXMainWindowAttribute])
         guard let focused = element(root[kAXFocusedWindowAttribute]) ?? main, owns(focused, target) else {
             throw DesktopError("Choose a visible window in the selected app first.")
         }
-        AXUIElementSetMessagingTimeout(focused, 0.35)
+        AXUIElementSetMessagingTimeout(focused, windowTimeout)
         let state = try attributes([kAXRoleAttribute,kAXSubroleAttribute,kAXTitleAttribute,
                                     kAXPositionAttribute,kAXSizeAttribute,kAXMinimizedAttribute,
-                                    kAXModalAttribute,"AXSheets"], focused)
+                                    kAXModalAttribute,"AXSheets"], focused, windowRead:true)
         let title = state[kAXTitleAttribute] as? String ?? ""
         guard state[kAXRoleAttribute] as? String == kAXWindowRole,
               state[kAXMinimizedAttribute] as? Bool != true, state[kAXModalAttribute] as? Bool != true,
@@ -537,13 +663,13 @@ enum DesktopPolicy {
         // Use only a static placeholder for text inputs. Their description
         // and title may mirror the current selection in some applications.
         let name = field ? hint : (title.isEmpty ? description : title)
-        guard attrs[kAXEnabledAttribute] as? Bool == true,
+        let focused = attrs[kAXFocusedAttribute] as? Bool == true &&
+            window.focus.map { CFEqual(item, $0) } == true
+        guard DesktopPolicy.enabled(attrs[kAXEnabledAttribute], role: role, focused: focused),
               let owner = element(attrs[kAXWindowAttribute]), CFEqual(owner, window.handle),
               let frame = bounds(attrs), window.frame.intersects(frame),
               let label = DesktopPolicy.label(name), !DesktopPolicy.sensitive(title),
               !DesktopPolicy.sensitive(description), field || scroll || !label.isEmpty else { return nil }
-        let focused = attrs[kAXFocusedAttribute] as? Bool == true &&
-            window.focus.map { CFEqual(item, $0) } == true
         var actions: [String] = []
         var scrollActions: [String: String] = [:]
         if field {
@@ -687,6 +813,11 @@ enum DesktopPolicy {
         guard mode.mutatesTarget, mode.allows(command.op, on: node),
               let item = element(node.handle), owns(item, target) else { throw DesktopError.stale }
         try verifyTarget(target, mode: mode)
+        // Discovery uses short per-node timeouts. A foreground action can
+        // take longer on first activation. Wait for the single reply instead
+        // of issuing a second input when the target is slow.
+        AXUIElementSetMessagingTimeout(item, 1.0)
+        defer { AXUIElementSetMessagingTimeout(item, 0.15) }
         let result: AXError
         switch command.op {
         case "press": result = AXUIElementPerformAction(item, kAXPressAction as CFString)

@@ -96,6 +96,18 @@ import WebKit
             }
             let detail=try desktop.preview(command, agent:a["agent"] as? Bool ?? true)
             NSApp.activate(ignoringOtherApps:true)
+            if command["op"] as? String=="sequence",let steps=command["steps"] as? [[String:Any]] {
+                try await approve("Allow \(steps.count) desktop actions?",detail,"Run sequence")
+                try unchanged()
+                let hud=SequencePanel { [weak self] in self?.disconnectComputer() }
+                defer {hud.close()}
+                do {
+                    return try await desktop.perform(command) { index,count in hud.update(index,count) }
+                } catch {
+                    if hud.stopped {return ["stopped":true,"rejected":true,"note":error.localizedDescription]}
+                    throw error
+                }
+            }
             try await approve("Allow one desktop action?",detail,"Allow once")
             try unchanged()
             return try await desktop.perform(command)
@@ -131,5 +143,55 @@ import WebKit
             return try await mcp.call(serverID:id,tool:name,args:params)
         default:throw App.Problem("Unknown ability.")
         }
+    }
+}
+
+// The selected foreground app may cover Forge. Keep a nonactivating Stop
+// button on screen while the approved sequence is being executed.
+@MainActor private final class SequencePanel: NSObject {
+    private let panel=NSPanel(contentRect:NSRect(x:0,y:0,width:282,height:52),
+                              styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
+    private let label=NSTextField(labelWithString:"Forge")
+    private let onStop:()->Void
+    private(set) var stopped=false
+    init(onStop:@escaping ()->Void) {
+        self.onStop=onStop
+        super.init()
+        panel.isReleasedWhenClosed=false
+        panel.level = .floating
+        panel.hidesOnDeactivate=false
+        panel.isMovableByWindowBackground=true
+        panel.isExcludedFromWindowsMenu=true
+        panel.collectionBehavior = [.transient,.fullScreenAuxiliary,.canJoinAllSpaces]
+        panel.isOpaque=false
+        panel.backgroundColor = .clear
+        let body=NSVisualEffectView(frame:NSRect(x:0,y:0,width:282,height:52))
+        body.material = .hudWindow
+        body.state = .active
+        body.wantsLayer=true
+        body.layer?.cornerRadius=12
+        body.layer?.masksToBounds=true
+        panel.contentView=body
+        label.frame=NSRect(x:16,y:16,width:172,height:20)
+        label.font = .systemFont(ofSize:13,weight:.medium)
+        label.textColor = .labelColor
+        body.addSubview(label)
+        let stop=NSButton(title:"Stop",target:self,action:#selector(cancel))
+        stop.frame=NSRect(x:191,y:10,width:80,height:32)
+        stop.bezelStyle = .rounded
+        stop.setAccessibilityLabel("Stop desktop sequence and disconnect")
+        body.addSubview(stop)
+        if let frame=NSScreen.main?.visibleFrame {
+            panel.setFrameTopLeftPoint(NSPoint(x:frame.maxX-298,y:frame.maxY-16))
+        }
+        panel.orderFrontRegardless()
+    }
+    func update(_ index:Int,_ count:Int) {label.stringValue="Forge · Step \(index) of \(count)"}
+    func close(){panel.orderOut(nil);panel.close()}
+    @objc private func cancel(){
+        guard !stopped else{return}
+        stopped=true
+        label.stringValue="Stopping…"
+        onStop()
     }
 }

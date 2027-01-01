@@ -30,7 +30,7 @@ def load_local():
                             trust_remote_code=False)
     window = int(config.get("max_position_embeddings") or 8192)
 
-    def respond(messages):
+    def respond(messages, maximum=3072):
         if getattr(tokenizer,"chat_template",None):
             prompt = tokenizer.apply_chat_template(messages, add_generation_prompt=True,
                                                    tokenize=False, enable_thinking=False)
@@ -40,7 +40,7 @@ def load_local():
             tokens = tokenizer.encode(prompt+"\nAssistant:")
         if len(tokens) > min(window - 64, 16384):
             raise ValueError("Too much input for this model. Reduce the history budget or attachment size.")
-        limit = min(3072, window-len(tokens))
+        limit = min(3072, max(1, int(maximum)), window-len(tokens))
         for response in stream_generate(model,tokenizer,prompt=tokens,max_tokens=limit,
                                         sampler=make_sampler(temp=0.0)):
             if response.text:
@@ -59,6 +59,7 @@ if __name__=="__main__":
     emit(ready=True)
     for line in sys.stdin:
         try:
-            respond(json.loads(line)["messages"])
+            request = json.loads(line)
+            respond(request["messages"], request.get("maxTokens", 3072))
         except Exception as exc:
             emit(error=str(exc)[:900] or type(exc).__name__)

@@ -4,6 +4,15 @@
   'use strict'
   function parse(raw){
     if(typeof raw!=='string'||raw.length>1400||/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(raw))return null
+    const parts=raw.trim().split(/(?:,\s*|\s+)(?:and\s+)?then\s+/i)
+    if(parts.length===1)return single(raw)
+    if(parts.length>6)return null
+    const steps=parts.map(single)
+    if(steps.some(s=>!s||s.op==='observe'||s.op==='stop'))return null
+    return {op:'sequence',steps}
+  }
+  function single(raw){
+    if(typeof raw!=='string'||raw.length>1400||/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(raw))return null
     const text=raw.trim().replace(/^please\s+/i,'')
     if(/^(?:inspect|observe|show controls|inspect controls)[.!]?$/i.test(text))return {op:'observe'}
     if(/^(?:stop|disconnect|stop computer use)[.!]?$/i.test(text))return {op:'stop'}
@@ -24,6 +33,21 @@
     return result
   }
   function resolve(command,controls){
+    if(command?.op==='sequence'){
+      const {steps}=command
+      if(Object.keys(command).length!==2||!Array.isArray(steps)||steps.length<2||steps.length>6||
+        steps.some(s=>!s||!['focus','type','press','scrollUp','scrollDown'].includes(s.op)))throw Error('Choose two to six control actions.')
+      const result=[]
+      for(const step of steps){
+        const previous=result.at(-1)
+        // "Type" becomes available on an unfocused field only after the
+        // preceding focus step. The host checks the live field again.
+        const available=previous?.op==='focus'&&step.op==='type' ?
+          controls.map(c=>c.ref===previous.ref?{...c,actions:[...c.actions,'type']}:c):controls
+        result.push(resolve(step,available))
+      }
+      return {op:'sequence',steps:result}
+    }
     const {op,ref,label,text}=command
     const fields=Object.keys(command)
     if((op==='observe'||op==='stop')&&fields.length===1)return command

@@ -166,7 +166,7 @@ enum PreviewError: LocalizedError {
     }
 }
 
-private struct NativePreviewSource: PreviewSource {
+struct NativePreviewSource: PreviewSource {
     nonisolated init() {}
 
     private func launchDate(_ pid: Int32) throws -> Date {

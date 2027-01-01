@@ -31,7 +31,8 @@ async function fixture(outcome) {
     'Manually check the score after a point.'
   ]
   const host = {
-    window:{}, ReflectAgent, modes:{Chat:true,Agent:true,Plan:true}, mode:'Chat',
+    async rpc(op,data){assert.equal(op,'runActivity');assert.equal(typeof data.running,'boolean')},
+    window:{}, ForgeActivity:require('../UI/activity.js'), ReflectAgent, modes:{Chat:true,Agent:true,Plan:true}, mode:'Chat',
     config:{kind:'cli',model:'fixture'}, project:{path:'sample',name:'sample'},
     prefs:{instructions:'',limit:8,budget:6000}, input:{value:''}, attached:[],
     sessions:[],session:null,active:null,approval:null,status:'',
@@ -62,6 +63,14 @@ async function fixture(outcome) {
   }
   await host.runFlow(plan)
   const events = Array.from(host.session.events)
+  const timed=events.filter(e=>e.work)
+  assert.equal(timed.length,outcome==='fail'||outcome==='decline'?2:3)
+  assert.equal(timed.at(-1).work.outcome,outcome==='fail'?'paused':outcome==='decline'?'skipped':'done')
+  for(const e of timed){
+    const end=events.indexOf(e)
+    assert.equal(events[end-e.work.span].type,'step')
+    assert(e.work.durationMS>=0 && e.work.waitMS===0)
+  }
   assert.equal(host.mode,'Chat')
   assert.equal(host.active,null)
   assert.equal(events.filter(e=>e.type==='user').length,1)

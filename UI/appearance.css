@@ -1,0 +1,212 @@
+:root {
+  /* Relative to WebKit's preferred size. At its 16px default the base is
+     14px, with 15/24 prose, 13/20 labels and 20/28 section titles. */
+  font-size:87.5%;
+  --type-body:1.07143rem;--line-body:1.6;
+  --type-label:.92857rem;--line-label:1.53846;
+  --type-title:1.42857rem;--line-title:1.4;
+  --s4:4px;--s8:8px;--s12:12px;--s16:16px;--s20:20px;--s24:24px;
+  --s28:28px;--s32:32px;--s36:36px;--s40:40px;--s44:44px;--s48:48px;
+  --label-gap:var(--s4);--peer-gap:var(--s8);--panel-inset:var(--s16);--group-gap:var(--s24);
+  --target:var(--s28);--focus:var(--accent);--control:#758387;
+  --warn:#ffcc9c;--warningBg:#30251e;--muted:#a2aaae;
+  --syntax:#b5bfff;--string:#f0c690
+}
+:root[data-theme=paper]{
+  color-scheme:light;
+  --control:#748389;
+  --bg:#fbfcfd;--side:#f0f3f5;--raised:#fff;--hover:#e2e9ec;
+  --line:#d2dadf;--border:#9caeb6;--text:#13272d;--soft:#324951;--muted:#4c606a;
+  --mint:#006452;--accent:#006752;--ink:#fff;--tint:#dff2ec;--red:#a32632;
+  --warn:#80420b;--warningBg:#fff1de;--syntax:#4d36b8;--string:#8a4003
+}
+:root[data-theme=ocean]{
+  --control:#788fae;
+  --bg:#101a2b;--side:#0b1322;--raised:#17253a;--hover:#243652;
+  --line:#2e405a;--border:#50647f;--text:#f1f6ff;--soft:#c7d7ef;--muted:#a0b4ce;
+  --mint:#a1d9ff;--accent:#8fceff;--ink:#071c31;--tint:#17334b;--syntax:#d1b4ff
+}
+:root[data-theme=contrast]{
+  --control:#ffffff;
+  --bg:#000;--side:#000;--raised:#101010;--hover:#252525;--line:#aaa;--border:#fff;
+  --text:#fff;--soft:#fff;--muted:#eee;--mint:#ffec70;--accent:#ffec70;--ink:#000;--tint:#302d12;--red:#ffacac
+}
+/* A control edge must be discernible even when a decorative divider is subtle. */
+:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{
+  outline:2px solid var(--focus);outline-offset:2px
+}
+button:not(.abSwitch,.rf-port){min-height:var(--target);min-width:var(--target)}
+:is(#rail,#popover,#drawer,#abilityHub) button:focus-visible{outline-offset:-2px}
+:is(#modal,#drawer,#composer,#computer,#log) :is(.primary,#send):focus-visible{outline-color:var(--ink);outline-offset:-4px}
+:is(#modal,#drawer,#composer,#computer,#log) :is(.outline,.field){border-color:var(--control)}
+:is(#modal,#computer,#drawer) .field:focus-visible{border-color:var(--focus)}
+input::placeholder,textarea::placeholder{opacity:1}
+:root[data-theme=paper] #landscape {filter:contrast(.9) brightness(.76);border-radius:16px}
+:root[data-theme=paper] .rf-node {--tone:var(--mint)!important}
+
+/* Use the same text roles in the rail, work area, drawers and dialogs.
+   Keep mono faces and platform control weights supplied by their components. */
+:is(#rail,#popover,#modal,#drawer,#computer,#composer,#computerBar) :is(button:not(.abSwitch),label,.field,.status,.match small),
+:is(#modal,#drawer,#computer) .help,#work>.dragZone button,
+#log :is(.speaker,.speaker small,.user small,.working,.quiet,.nextProgress,.nextLine,.diskOK,.actions button),
+#rail :is(.sectionLabel,.railNote,kbd),#work>.dragZone,#toast,#hint,#voiceBar,
+#computer :is(.pcLabel,.pcBody small,.pcInfo,.pcPrivacy,.pcControl,#pcHistory>div),#computerBar small,
+#modal :is(.bonsaiIntro p,.abBody h3,.abCopy p,.abSummary p,.abNote,.abWarn,.abCopy small,.abSummary>div:last-child),
+#drawer :is(pre,.path),#editor,#pcNotice,#liveForm #liveProblem{
+  font-size:var(--type-label);line-height:var(--line-label)
+}
+#input,#clarify p,#log :is(.user,.review,.result,.nextReason),
+#modal :is(.help.selectable,.abCopy b,.abSummary strong),#modal>p.help,
+#computer :is(.pcIntro p,.pcPractice p,.pcTarget b,.pcPadTop b){
+  font-size:var(--type-body);line-height:var(--line-body)
+}
+#modal .heading h2,#drawer .heading h2,#computer :is(h2,.pcIntro h3){
+  font-size:var(--type-title);line-height:var(--line-title);font-weight:600;overflow-wrap:anywhere
+}
+
+/* Keyboard access must survive short windows, long paths and a split view. */
+#rail{overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:56px}
+#rail>.top{position:sticky;top:0;z-index:1;background:var(--side)}
+#rail .sectionLabel{height:auto;min-height:var(--target);flex:none}
+#rail :is(.projectRow,.sessionRow){gap:var(--label-gap);margin:0}
+#rail :is(.projectRow,.sessionRow):focus-within .more{opacity:1}
+#rail #recent{min-height:calc(2 * var(--target))}
+#rail .nav{white-space:normal;text-align:start}
+#rail kbd{white-space:nowrap}
+#work>.dragZone .dock{flex:none;gap:var(--peer-gap)}
+#work>.dragZone .slash{color:var(--muted)}
+#work>.dragZone #project{min-width:var(--s48)}
+#work>.dragZone .dock button{width:var(--s36);height:var(--s36)}
+#work>.dragZone .dock button.active,#rail :is(.nav.selected,.sessionRow.current,.projectRow.current){
+  box-shadow:inset 3px 0 var(--mint)
+}
+@media(max-height:740px){
+  #rail .brand{margin-block:0 var(--s12)}
+  #rail .nav{padding-block:var(--s4)}
+}
+@media(max-width:1010px){
+  #rail .nav{padding-inline:var(--s8);gap:var(--peer-gap)}
+  #work>.dragZone .dock{gap:var(--label-gap)}
+}
+@media(max-width:640px){
+  #work>.dragZone{gap:var(--label-gap);padding-right:var(--s8)}
+  #work>.dragZone .dock button{width:var(--s28);height:var(--s32);padding:var(--s4)}
+}
+
+/* The editor can be much narrower than the app window. Adapt to its pane. */
+main.empty{justify-content:safe center}
+#composer{border-color:var(--control)}
+#composer:focus-within,#composer[data-voice=listening]{border-color:var(--focus);box-shadow:0 0 0 1px var(--focus)}
+#input{min-height:var(--s48);padding-block:var(--s4) var(--s8)}
+/* While typing, the composer itself carries the focus ring. Keep each
+   button's own ring when navigating the action bar with the keyboard. */
+#composer:has(#input:focus-visible){outline:2px solid var(--focus);outline-offset:0}
+#composer:has(#input:focus-visible) #input{outline:none}
+#composer :is(#dictate,#send,#voiceCancel){width:var(--s36);height:var(--s36)}
+#composer #attachments button{margin:0 0 var(--peer-gap);max-width:100%}
+#suggestions{gap:var(--peer-gap);margin-top:var(--panel-inset)}
+#main #suggestions button{font-size:var(--type-label);line-height:var(--line-label);border-color:var(--control)}
+main.narrow #composeWrap{width:calc(100% - 2 * var(--panel-inset))}
+main.narrow .composeBar{gap:var(--label-gap)}
+@container(max-width:28rem){
+  #composer .composeBar{gap:var(--label-gap);flex-wrap:wrap}
+  #composer .composeBar button{padding-inline:var(--s4)}
+  #composer .composeBar .rule{display:none}
+}
+#main .review .actions,#drawer :is(.actions,.row),#modal .actions{flex-wrap:wrap;gap:var(--peer-gap)}
+#log .review b{font-size:var(--type-body);line-height:var(--line-body)}
+#log .review{border-color:var(--control)}
+#log .review .actions{white-space:normal}
+#log .nextRun:not(.nextPaused){padding-inline:0}
+#drawer{width:clamp(304px,calc(100% * 8 / 24),512px);max-width:100%}
+#drawerContent{padding:var(--panel-inset);overscroll-behavior:contain}
+#drawer .path{user-select:text;-webkit-user-select:text}
+#drawer .match{min-height:max(var(--target),var(--s36))}
+#drawer :is(.match small,.path){margin-top:var(--label-gap)}
+#drawer :is(.match small,.path,.help){overflow-wrap:anywhere;white-space:normal}
+#drawer .match small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* Dialog fields, model selection, settings, abilities and live setup. */
+#modal{overscroll-behavior:contain;scroll-padding-block:var(--s12) var(--s48)}
+#modal .heading{align-items:center;gap:var(--peer-gap)}
+#modal :is(.heading button,.row button){flex:none}
+#modal .field{min-height:max(var(--target),var(--s36));max-width:100%}
+#modal :is(.pageGuide,.liveWeb){min-height:var(--target);gap:var(--peer-gap)}
+#modal input[type=checkbox]{margin:0;flex:none;accent-color:var(--mint)}
+#modal .actions button{max-width:100%;white-space:normal}
+#modal .actions .truncate{white-space:normal;overflow-wrap:anywhere}
+#modal>.actions:last-child{position:sticky;bottom:0;background:var(--raised);padding-top:var(--s8);z-index:1}
+#modal :is(.status,.abNote),#pcNotice,#liveProblem{user-select:text;-webkit-user-select:text}
+#modal .status:empty{display:none}
+#modal .status:not(:empty),#pcNotice:not(:empty),#liveProblem:not(:empty){
+  padding-inline-start:var(--peer-gap);border-inline-start:3px solid currentColor
+}
+#modal.abilityDialog[open]{display:flex;flex-direction:column}
+#modal.abilityDialog .heading{flex:none}
+#abilityHub{min-height:0;max-height:none}
+#abilityHub nav{gap:var(--panel-inset)}
+#abilityHub .abBody h3{letter-spacing:.04em;gap:var(--peer-gap);flex-wrap:wrap}
+#abilityHub .abRow+.abRow{border-color:var(--line)}
+#abilityHub :is(.abRow,.abSummary,.abActions){flex-wrap:wrap}
+#abilityHub .abCopy{flex-basis:min(12rem,100%)}
+#abilityHub .abActions{margin-left:auto}
+#modal.modelDialog{width:min(696px,94vw);container-type:inline-size}
+#modal.modelDialog .seg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--label-gap)}
+#modal.modelDialog .seg button{padding-inline:var(--s4);font-size:var(--type-label);line-height:var(--line-label)}
+#modal.modelDialog .seg button span{white-space:normal;overflow-wrap:anywhere}
+@container(max-width:42rem){#modal.modelDialog .seg{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container(max-width:24rem){#modal.modelDialog .seg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.localChoices{display:flex;gap:var(--s8);flex-wrap:wrap;margin-top:var(--s12)}
+.localChoices .outline{font-size:var(--type-label);max-width:100%;min-height:var(--target)}
+#ggufPreferences{margin-top:var(--s16)}
+#ggufPreferences .help{margin-top:var(--s4)}
+.runtimeOptions{padding-inline:var(--s12)}
+.runtimeOptions[open]{padding-bottom:var(--s12)}
+.runtimeOptions summary{padding-inline:0}
+.runtimeOptions summary:before{content:'›';font-size:18px}
+.runtimeOptions[open] summary:before{transform:rotate(90deg)}
+.runtimeOptions .outline{margin-top:var(--s8)}
+
+/* The app picker and preview keep their controls visible as labels grow. */
+#computer:not(.corner){width:clamp(368px,calc(100% * 9 / 24),492px)}
+#computer .pcBody{container-type:inline-size;padding:var(--panel-inset) var(--panel-inset) var(--group-gap)}
+#computer :is(.pcLabel,.pcHead),#computerBar,#computerBar>div{flex-wrap:wrap}
+#computer :is(.pcBody,.pcHead) button,#computerBar button{white-space:normal;overflow-wrap:anywhere}
+#computer .pcTabs,#computerBar>div{gap:var(--label-gap)}
+#computer .pcTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+@container(min-width:27rem){#computer .pcTabs{grid-template-columns:auto auto 1fr 1fr}}
+#computer .pcPin:not([aria-checked=true]) span{border-color:var(--control)}
+#computer .pcControl small{margin-top:var(--label-gap)}
+#computer .pcStop{border-color:currentColor}
+#computer .pcSplit{margin-block:var(--group-gap) var(--panel-inset)}
+#computer .pcPractice .pcLabel{margin-bottom:var(--label-gap)}
+#computer .pcControl code{font-size:var(--type-label);line-height:var(--line-label)}
+#computer .pcOps button{max-width:100%}
+#modal .seg .active,#computer .pcTabs .isOn,#computerBar .isOn{
+  box-shadow:inset 0 0 0 1px currentColor;font-weight:600
+}
+.markdown{white-space:normal;line-height:1.6}
+.markdown>*{margin:0}
+.markdown>*+*{margin-top:var(--s12)}
+.markdown h2{font-size:20px;line-height:1.4}
+.markdown :is(h3,h4,h5,h6){font-size:16px}
+.markdown :is(ol,ul){padding-inline-start:var(--s24)}
+.markdown li+li{margin-top:var(--s4)}
+.markdown blockquote{padding-left:var(--s12);border-left:3px solid var(--accent);color:var(--soft)}
+.markdown .source{border:1px solid var(--border);border-radius:12px;background:var(--side);overflow:hidden}
+.source header{display:flex;align-items:center;justify-content:space-between;background:var(--raised);color:var(--soft);padding:var(--s4) var(--s8) var(--s4) var(--s16);font:12px var(--mono);border-bottom:1px solid var(--line)}
+.source button{font:13px -apple-system,sans-serif;padding:var(--s4) var(--s8)}
+.markdown .source pre{margin:0;white-space:pre;overflow-wrap:normal;overflow:auto;padding:var(--s16);max-height:50vh;tab-size:4}
+.source pre:focus-visible{outline-offset:-3px}
+.source code{background:transparent;color:var(--text);padding:0;font-size:13px}
+.source .string{color:var(--string)}
+.source .keyword{color:var(--syntax)}
+.source .comment,.quiet{color:var(--muted)}
+#partial:empty{display:none}
+.quiet{font-size:13px;font-variant-numeric:tabular-nums;margin-bottom:var(--s4)}
+.working{margin-top:var(--s4);overflow-wrap:anywhere;color:var(--soft)}
+@media(pointer:coarse){
+  :root{--target:var(--s44)}
+  #rail .more{opacity:1}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

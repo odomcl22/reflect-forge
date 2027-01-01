@@ -20,7 +20,7 @@ function writeSkill(key){
   const text=$('#skillText').value.trim()
   let problem=''
   if(!/^[a-z][a-z0-9-]{0,31}$/.test(name))problem='Start with a letter. Use letters, digits and hyphens.'
-  else if(['files','terminal','models','new','skills','abilities',...Object.keys(templates)].includes(name)||ForgeAbilities.allSkills(true).some(s=>s.name===name&&s.name!==key))problem='That command is already in use.'
+  else if(['files','terminal','models','new','skills','abilities','repair',...Object.keys(templates)].includes(name)||ForgeAbilities.allSkills(true).some(s=>s.name===name&&s.name!==key))problem='That command is already in use.'
   else if(!text)problem='Add instructions for this skill.'
   if(problem){$('#skillError').textContent=problem;return}
   skills=skills.filter(s=>s.name!==key)

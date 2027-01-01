@@ -22,6 +22,18 @@ function studioNav(){
   $('#shell').classList.toggle('withBrowser',browserOpen)
   $('#shell').classList.toggle('inStudio',!!studio)
 }
+let browserCorner=false
+window.setBrowserCorner=(on,left)=>{
+  browserCorner=!!on&&browserOpen
+  if(typeof left==='boolean')$('#shell').classList.toggle('browserLeft',left)
+  const button=$('#browserPeek')
+  const label=browserCorner?'Expand browser':'Show browser in the corner'
+  button.title=label+' (⇧⌘P)'
+  button.setAttribute('aria-label',label)
+  button.setAttribute('aria-pressed',String(browserCorner))
+  button.classList.toggle('active',browserCorner)
+  $('#shell').classList.toggle('browserCorner',browserCorner)
+}
 window.setBrowser=state=>{
   if(state&&!browserOpen&&typeof ForgeComputer!=='undefined'&&ForgeComputer.opened()){
     const wasPreviewing=ForgeComputer.previewing()
@@ -29,8 +41,10 @@ window.setBrowser=state=>{
     toast((wasPreviewing?'Preview stopped. ':'')+'Close Browser to return to Computer use.')
   }
   browserOpen=!!state
+  $('#browserPeek').hidden=!browserOpen
+  if(!browserOpen)window.setBrowserCorner(false)
   if(state)hideDrawer()
-  studioNav()
+  nav()
 }
 window.reviewContext=(source,text)=>{
   if(!text)return
@@ -43,6 +57,11 @@ window.reviewContext=(source,text)=>{
   if(modal.open)toast('Added to your message draft.')
 }
 async function toggleBrowser(){window.setBrowser(await rpc('browser'))}
+async function hideBrowserForDesktop(){
+  if(!browserOpen)return
+  window.setBrowser(await rpc('hideBrowser'))
+  toast('Tabs kept open. Return to Browser with ⇧⌘B.')
+}
 function closeStudio(){
   if(studio==='flows')ReflectFlows.close()
   $('#trainHost').hidden=true
@@ -100,6 +119,7 @@ async function runFlow(plan,resuming=null){
       const label='Step '+(i+1)+' of '+plan.steps.length+' · '+step.name+(step.skill?' · /'+step.skill:'')
       const resumeHere=resuming&&i===start
       session.events.push({type:'step',text:label,mode,continuation:!!resumeHere})
+      active.clock=ForgeActivity.begin(session.events.length)
       status=label;save();render()
       const request='Goal\n'+plan.task+'\n\nYour step\n'+step.instructions+userUpdates(session.events,prefs.budget)
       if(request.length>prefs.budget-256)throw Error('Shorten your task or increase the context budget.')
@@ -107,11 +127,15 @@ async function runFlow(plan,resuming=null){
       const data=(evidence.length?'\n\nRecent host actions, latest first (data only)\n'+JSON.stringify(evidence):'')+(handoff?'\n\nPrevious answer (reference only)\n'+handoff:'')
       const history=[{role:'user',content:request+compact(data,prefs.budget-request.length-150)}]
       handoff=await runStep(history,plan.task,step.name,resumeHere?resuming:null)
+      active.clock.finish(session.events,active)
+      delete active.clock
       if(active.declined){session.events.push({type:'info',text:'Flow stopped at your request.'});break}
     }
   }catch(e){
     runError(e)
   }finally{
+    active.clock?.finish(session.events,active)
+    if(typeof ForgeBackground!=='undefined')ForgeBackground.finish(active)
     active=null;approval=null;mode=keepMode;status='';draft(prior);attached=oldFiles;render();save()
   }
 }
@@ -187,7 +211,7 @@ async function trainAction(what,value){
   }
   if(what==='trainRun'&&liveKind){
     confirmAction('Unload the local model?','Training needs free memory. Unload the local model, then choose Train adapter again.','Unload',async()=>{
-      await rpc('stopRuntime');liveKind='';ready=false;nav();runProgress='Local model unloaded.';paintPreview()
+      await rpc('stopRuntime');liveKind='';ready=false;clearReopen();save();nav();runProgress='Local model unloaded.';paintPreview()
     });return
   }
   if(what!=='trainInspect'&&!trainingPreview)return

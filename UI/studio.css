@@ -1,39 +1,43 @@
 #body{position:relative}
 .nav.selected{background:var(--tint);color:var(--mint)}
 #rail nav{flex:none}
-.flowStep{display:flex;align-items:center;gap:9px;border-top:1px solid var(--line);margin:18px 0 12px;padding:15px 0 1px;font-weight:550}
+.flowStep{display:flex;align-items:center;gap:var(--s8);border-top:1px solid var(--line);margin:var(--s20) 0 var(--s12);padding:var(--s16) 0 1px;font-weight:550}
 .flowStep svg{color:var(--mint)}
 .flowStep small{margin-left:auto;color:var(--muted);font-weight:400}
-#trainHost{background:var(--bg);position:absolute;inset:0;display:flex;flex-direction:column;z-index:2;overflow:hidden}
-.trainHead,#trainFoot{display:flex;align-items:center;justify-content:space-between;padding:15px 23px;border-bottom:1px solid var(--line);gap:10px}
-.trainHead h2{font-size:18px}
-.trainHead>.row>svg{color:var(--mint);width:22px;height:22px;margin-right:4px}
-.trainCols{display:grid;grid-template-columns:minmax(310px,42%) minmax(290px,1fr);flex:1;overflow:auto;min-height:0}
-.trainSetup,.trainResult{padding:23px 26px;min-width:0;overflow:auto}
-.trainSetup{border-right:1px solid var(--line)}
-.trainResult{background:var(--side)}
-.trainSection{font-size:12px;font-weight:550;color:var(--mint);letter-spacing:.35px}
-.trainSetup .trainSection:not(:first-child){margin-top:23px;padding-top:18px;border-top:1px solid var(--line)}
+#trainHost{container:training / inline-size;background:var(--bg);position:absolute;inset:0;display:flex;flex-direction:column;z-index:2;overflow:hidden}
+.trainHead,#trainFoot{flex:none;display:flex;align-items:center;justify-content:space-between;padding:var(--s16) var(--s24);border-bottom:1px solid var(--line);gap:var(--s12)}
+.trainHead h2,.trainBlank h3{font-size:var(--type-title);line-height:var(--line-title)}
+.trainHead>.row>svg{color:var(--mint);width:22px;height:22px;margin-right:var(--s4)}
+/* 10 columns for setup and 14 for the preview. Keep both in reading order
+   when the space left by the sidebar cannot support two usable panes. */
+.trainCols{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));flex:1;overflow:auto;min-height:0}
+.trainSetup,.trainResult{padding:var(--group-gap);min-width:0;overflow:auto;scroll-padding:var(--s12)}
+.trainSetup{grid-column:span 10;container:train-form / inline-size;border-right:1px solid var(--line)}
+.trainResult{grid-column:span 14;background:var(--side)}
+.trainSection{font-size:var(--type-label);line-height:var(--line-label);font-weight:600;color:var(--mint)}
+.trainSetup .trainSection:not(:first-child){margin-top:var(--group-gap);padding-top:var(--panel-inset);border-top:1px solid var(--line)}
 .trainPick{position:relative;display:flex;align-items:center}
-.trainPick>svg{position:absolute;left:9px;width:15px;height:15px;color:var(--muted)}
-.trainPick input{padding-left:32px;padding-right:38px;text-overflow:ellipsis;font-size:12px}
-.trainPick button{position:absolute;right:5px;height:28px}
-.trainParams{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:10px}
-.trainSetup label,.trainResult label{font-size:12.5px;color:var(--soft);margin-top:13px}
-.trainBlank{margin:25px 0;padding:28px 23px;border:1px dashed #364342;border-radius:15px;max-width:530px;background:linear-gradient(155deg,#18211f,#141718)}
-.trainBlank svg{width:31px;height:31px;color:var(--mint);margin-bottom:17px}
-.trainBlank h3{font-size:18px;letter-spacing:-.2px;font-weight:550}
-.trainBlank p{color:var(--soft);font-size:13.5px;line-height:1.65;margin-top:9px}
-.trainStats{display:flex;gap:12px;margin:20px 0 22px}
-.trainStats div{flex:1;padding:12px;background:#1a1f20;color:var(--soft);font-size:12px;border-radius:10px;border:1px solid var(--line)}
-.trainStats b{display:block;font-size:22px;color:var(--text);font-weight:530;letter-spacing:-.6px}
-.trainResult pre{background:var(--raised);font-size:12px;max-height:210px}
-#trainMessage{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--soft);font-size:13px;padding:8px 0;user-select:text;-webkit-user-select:text}
-#trainFoot{border-bottom:0;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
-#trainFoot .primary{padding:8px 15px}
-.lastRun{border-top:1px solid var(--line);margin-top:11px;padding-top:2px}
+.trainPick>svg{position:absolute;left:var(--s8);width:16px;height:16px;color:var(--muted)}
+.trainSetup .field{border-color:var(--control);font-size:var(--type-label);line-height:var(--line-label)}
+.trainPick input{padding-left:var(--s32);padding-right:calc(var(--target) + var(--s12));min-height:calc(var(--target) + var(--s8));text-overflow:ellipsis}
+.trainPick button{position:absolute;right:var(--s4);width:var(--target);height:var(--target);padding:var(--s4)}
+.trainParams{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr);column-gap:var(--s12);align-items:end}
+.trainSetup label,.trainResult label{font-size:var(--type-label);line-height:var(--line-label);color:var(--soft);margin-top:var(--s12)}
+.trainBlank{margin:var(--s24) 0;padding:var(--s24);border:1px dashed var(--border);border-radius:15px;max-width:530px;background:linear-gradient(155deg,var(--tint),var(--raised))}
+.trainBlank svg{width:31px;height:31px;color:var(--mint);margin-bottom:var(--s16)}
+.trainBlank h3{letter-spacing:-.2px;font-weight:550}
+.trainBlank p{color:var(--soft);font-size:var(--type-body);line-height:var(--line-body);margin-top:var(--s8)}
+.trainStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(7rem,100%),1fr));gap:var(--s12);margin:var(--s16) 0 var(--s24)}
+.trainStats div{padding:var(--s12);background:var(--raised);color:var(--soft);font-size:var(--type-label);line-height:var(--line-label);border-radius:10px;border:1px solid var(--line);overflow-wrap:anywhere}
+.trainStats b{display:block;font-size:var(--type-title);line-height:var(--line-title);font-variant-numeric:tabular-nums;color:var(--text);font-weight:550}
+.trainResult pre{background:var(--raised);font-size:var(--type-label);line-height:var(--line-label);max-height:210px}
+#trainMessage{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--soft);font-size:var(--type-label);line-height:var(--line-label);padding:var(--s8) 0;user-select:text;-webkit-user-select:text}
+#trainFoot{flex-wrap:wrap;justify-content:flex-end;border-bottom:0;border-top:1px solid var(--line);color:var(--muted);font-size:var(--type-label);line-height:var(--line-label)}
+#trainFoot .primary{padding:var(--s8) var(--s16)}
+#trainHost .outline{border-color:var(--control)}
+.lastRun{border-top:1px solid var(--line);margin-top:var(--s16)}
 .lastRun label{color:var(--mint)}
-.lastRun .path{user-select:text;-webkit-user-select:text;font-size:11.5px;margin:3px 0 8px}
+.lastRun .path{user-select:text;-webkit-user-select:text;font-size:var(--type-label);margin:var(--s4) 0 var(--s8)}
 #modal.modelDialog{width:min(595px,95vw)}
 #modal.modelDialog .seg button:first-child{flex:1.85}
 #modal.modelDialog .row input{text-overflow:ellipsis}
@@ -45,19 +49,26 @@
  .withBrowser #project{max-width:45%}
  .withBrowser #drawer{position:absolute;top:0;bottom:0;right:0;z-index:2;box-shadow:-10px 0 25px #0004}
 }
-@media(max-width:740px){
+@container training (width < 54rem){
  .trainCols{display:block}
- .trainSetup,.trainResult{overflow:visible}
+ .trainHead,#trainFoot{padding:var(--s12) var(--s16)}
+ .trainSetup,.trainResult{overflow:visible;padding:var(--panel-inset)}
  .trainSetup{border:0}
- #trainFoot>span{display:none}
+ #trainFoot>span,#trainFoot>.spacer{display:none}
+}
+@container train-form (width < 22rem){
+ .trainParams{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .trainParams>div:last-child{grid-column:1/-1}
+}
+@media(max-width:740px){
  #modal.modelDialog .seg button:first-child{flex:2.2}
  #modal.modelDialog .seg button{font-size:11px}
 }
 @media(max-height:740px){
- #rail .nav{padding-top:7px;padding-bottom:7px}
- #rail .sectionLabel{margin-top:12px}
- #rail .brand{margin-top:1px;margin-bottom:13px}
- #rail .bottom{padding-top:5px;margin-top:5px}
+ #rail .nav{padding-top:var(--s8);padding-bottom:var(--s8)}
+ #rail .sectionLabel{margin-top:var(--s12)}
+ #rail .brand{margin-top:1px;margin-bottom:var(--s12)}
+ #rail .bottom{padding-top:var(--s4);margin-top:var(--s4)}
  #rail #projects{max-height:16%}
 }
 #modal.modelDialog .seg button{flex:1}
@@ -65,18 +76,18 @@
 @media(max-width:580px){
   .withBrowser #project{max-width:30%}
   .withBrowser .dock{gap:0}
-  .withBrowser header{gap:3px;padding-right:8px}
+  .withBrowser header{gap:var(--s4);padding-right:var(--s8)}
   #modal.modelDialog .seg button{font-size:11px;padding-inline:2px}
 }
 .pathBox{position:relative;--field-start:12px;--field-end:114px}
-.trainPick.pathBox{--field-start:33px;--field-end:42px}
+.trainPick.pathBox{--field-start:var(--s32);--field-end:calc(var(--target) + var(--s12))}
 .pathBox.hasPath:not(:focus-within) input{color:transparent;text-overflow:clip}
-.pathBox.hasPath:not(:focus-within)::after{content:attr(data-label);display:block;position:absolute;left:var(--field-start);right:var(--field-end);top:50%;transform:translateY(-50%);font:12.5px var(--mono);pointer-events:none;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pathBox.hasPath:not(:focus-within)::after{content:attr(data-label);display:block;position:absolute;left:var(--field-start);right:var(--field-end);top:50%;transform:translateY(-50%);font:var(--type-label)/var(--line-label) var(--mono);pointer-events:none;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trainPick input:disabled{opacity:.8}
-.trainSection+label{margin-top:15px}
+.trainSection+label{margin-top:var(--s16)}
 
 #modal.modelDialog .seg button{min-width:0;white-space:nowrap}
-.bonsaiIntro{display:flex;align-items:center;gap:12px;padding:13px 15px;background:var(--side);border:1px solid var(--line);border-radius:12px}
+.bonsaiIntro{display:flex;align-items:center;gap:var(--s12);padding:var(--s12) var(--s16);background:var(--side);border:1px solid var(--line);border-radius:12px}
 .bonsaiIntro svg{width:24px;height:24px;color:var(--mint)}
-.bonsaiIntro p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.bonsaiIntro p{margin:var(--s4) 0 0;color:var(--muted);font-size:12px}
 #modal .row select{flex:1;min-width:0}

@@ -1,6 +1,33 @@
 import Foundation
 import Darwin
 
+/// A draft is a single, bounded internal answer. Values are set locally and
+/// never taken from a model reply, repository or saved session.
+struct DraftBudget: Sendable {
+    static let coding = DraftBudget(seconds: 240, scalars: 1600, tokens: 160)
+    let seconds: Double
+    let scalars: Int
+    let tokens: Int
+
+    enum Limit: LocalizedError {
+        case time, response
+        var errorDescription: String? {
+            switch self {
+            case .time: return "Reached the draft time limit. Request a shorter answer."
+            case .response: return "Reached the draft response limit. Request a smaller step."
+            }
+        }
+    }
+
+    var deadline: ContinuousClock.Instant { .now.advanced(by: .seconds(seconds)) }
+
+    // Leave unstructured and ordinary conversations unchanged.
+    func constrain(_ body: inout [String:Any], ollama: Bool) {
+        if ollama { body["options"] = ["num_predict":tokens] }
+        else { body["max_tokens"] = tokens }
+    }
+}
+
 /// Local, text-only inference. The harness owns the tool protocol, so even a
 /// model without native function calling can take part in an agent run.
 final class Models: @unchecked Sendable {
@@ -11,8 +38,10 @@ final class Models: @unchecked Sendable {
         for run in lock.withLock({ Array(active.values) }) { run.cancel() }
     }
 
-    private func perform<T>(_ work: (ModelRun) async throws -> T) async throws -> T {
-        let id = UUID(), run = ModelRun()
+    private func perform<T>(draft: DraftBudget? = nil, _ work: (ModelRun) async throws -> T) async throws -> T {
+        let id = UUID(), run = ModelRun(draft: draft)
+        let alarm = run.arm()
+        defer { alarm?.cancel() }
         lock.withLock { active[id] = run }
         defer { lock.withLock { active[id] = nil } }
         return try await withTaskCancellationHandler {
@@ -25,6 +54,7 @@ final class Models: @unchecked Sendable {
                 try run.check()
                 if let error = error as? URLError {
                     if error.code == .cancelled { throw CancellationError() }
+                    if draft != nil && error.code == .timedOut {throw DraftBudget.Limit.time}
                     throw ModelFailure("Check that your local model server is running and its address is correct. \(error.localizedDescription)")
                 }
                 throw error
@@ -35,7 +65,7 @@ final class Models: @unchecked Sendable {
     func list(_ config: [String: Any]) async throws -> [String] {
         if config["kind"] as? String == "bonsai" {
             let choices=BonsaiInstallation.available(config["endpoint"] as? String ?? "")
-            guard !choices.isEmpty else {throw ModelFailure("No complete V19, V18 or V17 installation. Select the Bonsai-2.5 folder.")}
+            guard !choices.isEmpty else {throw ModelFailure("No complete V17–V22 checkpoint. Select the Bonsai-2.5 folder.")}
             return choices
         }
         let target = try ModelTarget(config)
@@ -64,6 +94,27 @@ final class Models: @unchecked Sendable {
 
     @discardableResult
     func chat(_ config: [String: Any], messages: [[String: String]], resuming: (prefix: Data, blocks: Int)? = nil, onToken: @escaping (String) -> Void) async throws -> String {
+        try await chat(config, messages:messages, resuming:resuming, onTiming:nil, onToken:onToken)
+    }
+
+    // One callback per request, including cancellations and failures. A local
+    // collector keeps concurrent requests and different projects independent.
+    @discardableResult
+    func chat(_ config: [String: Any], messages: [[String: String]], resuming: (prefix: Data, blocks: Int)? = nil,
+              draft: DraftBudget? = nil, onTiming: (([String:Int]) -> Void)?, onToken: @escaping (String) -> Void) async throws -> String {
+        let timing = onTiming == nil ? nil : ModelTiming()
+        var failed = true
+        defer { if let timing { onTiming?(timing.report(failed:failed)) } }
+        let result = try await generate(config, messages:messages, resuming:resuming, timing:timing, draft:draft) { piece in
+            timing?.firstOutput()
+            onToken(piece)
+        }
+        failed = false
+        return result
+    }
+
+    private func generate(_ config: [String: Any], messages: [[String: String]], resuming: (prefix: Data, blocks: Int)?,
+                          timing: ModelTiming?, draft: DraftBudget?, onToken: @escaping (String) -> Void) async throws -> String {
         if config["kind"] as? String == "bonsai" {
             let kit=try BonsaiInstallation(config["endpoint"] as? String ?? "", config["model"] as? String ?? "")
             let prompt=try BonsaiInstallation.prompt(messages)
@@ -72,24 +123,25 @@ final class Models: @unchecked Sendable {
                   (0..<8).contains(done),prefix.isEmpty == (done==0),prompt.count+continuationPrefix.count<=65535 else{
                 throw ModelFailure("Bonsai input is too large or contains invalid continuation text.")
             }
-            return try await perform { run in
-                let reply=ModelReply(onToken)
-                if !prefix.isEmpty {try reply.add(prefix)}
-                try await run.cli(kit.file,data:prompt+continuationPrefix,reply:reply,bonsai:kit,done:done)
+            return try await perform(draft:draft) { run in
+                let reply=ModelReply(onToken, draft:draft)
+                if !prefix.isEmpty {try reply.add(prefix);timing?.ignoreRestoredOutput()}
+                try await run.cli(kit.file,data:prompt+continuationPrefix,reply:reply,bonsai:kit,done:done,timing:timing)
                 return try reply.finish()
             }
         }
         let target = try ModelTarget(config)
         guard !target.model.isEmpty || target.executable != nil else { throw ModelFailure("Choose a model first.") }
-        return try await perform { run in
-            let reply = ModelReply(onToken)
+        return try await perform(draft:draft) { run in
+            let reply = ModelReply(onToken, draft:draft)
             let input: [String: Any] = ["model": target.model, "messages": messages]
             if let file = target.executable {
                 let data = try JSONSerialization.data(withJSONObject: input) + Data([10])
                 try await run.cli(file, data: data, reply: reply)
             } else {
-                let stream = ModelStream(reply: reply, ollama: target.ollama)
+                let stream = ModelStream(reply: reply, ollama: target.ollama, timing: timing, draft: draft != nil)
                 var body = input
+                draft?.constrain(&body, ollama:target.ollama)
                 body["stream"] = true
                 do {
                     try await run.fetch(target.request(body), stream: stream) { try stream.line($0) }
@@ -105,10 +157,74 @@ final class Models: @unchecked Sendable {
     }
 }
 
-// Only the user's selected local Bonsai installation supplies binaries and
-// weights. Listing versions inspects the manifest and files without launching.
+// Mutated serially by one request. Stream/bridge processing finishes before
+// the parent task reads the report. Keep only allowlisted numeric counters.
+private final class ModelTiming: @unchecked Sendable {
+    private let start = DispatchTime.now().uptimeNanoseconds
+    private var first: Int?
+    private var blocks = 0, measured = 0
+    private var metrics: [String:Int] = [:]
+
+    private var elapsedNS: Int { Int(DispatchTime.now().uptimeNanoseconds - start) }
+    private func milliseconds(_ ns: Int) -> Int { (ns + 500_000) / 1_000_000 }
+    func firstOutput() { if first == nil { first = milliseconds(elapsedNS) } }
+    func ignoreRestoredOutput() { first = nil }
+    func bonsaiLaunch() { blocks += 1 }
+
+    func bonsaiReport(_ log: String) {
+        // Each instrumented Bonsai client writes one final record per process. A missing record
+        // makes the entire split unavailable, never a partial sum.
+        let rows = log.split(separator:"\n").filter { $0.hasPrefix("FORGE_TIMING ") }
+        guard rows.count == 1 else { return }
+        let fields = rows[0].split(separator:" ").dropFirst()
+        let values = fields.compactMap { Int($0) }
+        guard fields.count == 5, values.count == 5,
+              values.prefix(3).allSatisfy({ (0...7_200_000_000).contains($0) }),
+              (1...8192).contains(values[3]), (0...512).contains(values[4]) else {return}
+        for (key,us) in zip(["loadMS","promptMS","generateMS"],values) {
+            metrics[key,default:0] += us * 1000
+        }
+        metrics["promptTokens",default:0] += values[3]
+        metrics["generatedTokens",default:0] += values[4]
+        measured += 1
+    }
+
+    func ollamaReport(_ json: [String:Any]) {
+        // Ollama /api/chat sends durations in nanoseconds on the final
+        // object. Never infer a phase from time to first visible output.
+        let names = ["load_duration":"loadMS","prompt_eval_duration":"promptMS",
+                     "eval_duration":"generateMS","total_duration":"engineMS",
+                     "prompt_eval_count":"promptTokens","eval_count":"generatedTokens"]
+        for (name,key) in names {
+            guard let n = json[name] as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID(),
+                  let value = n as? Int, value >= 0,
+                  value <= (key.hasSuffix("MS") ? 600_000_000_000 : 16_777_216) else {continue}
+            metrics[key] = value
+        }
+    }
+
+    func report(failed: Bool) -> [String:Int] {
+        let wall = elapsedNS
+        var result = ["wallMS":milliseconds(wall)]
+        if failed { result["failed"] = 1 }
+        if let first { result["firstTokenMS"] = first }
+        if blocks > 0 { result["blocks"] = blocks }
+        guard measured == blocks else { return result }
+        for (key,value) in metrics {
+            if key.hasSuffix("MS") {
+                if value <= wall + 100_000_000 { result[key] = milliseconds(value) }
+            } else {
+                result[key] = value
+            }
+        }
+        return result
+    }
+}
+
+// The desktop app uses its own version-matched CPU clients. Standalone test
+// drivers can use fixture executables. Discovery never runs a client.
 struct BonsaiInstallation {
-    static let versions = ["V19 Circuit","V18 Lattice","V17 Trellis"]
+    static let versions = ["V21 Compass","V22 Contour","V20 Balance","V19 Circuit","V18 Lattice","V17 Trellis"]
     let file:URL
     let checkpoint:URL
     let environment:[String:String]
@@ -124,12 +240,23 @@ struct BonsaiInstallation {
         let version=String(choice.prefix(3)).lowercased()
         let root=URL(fileURLWithPath:path).standardizedFileURL.resolvingSymlinksInPath()
         let folder=root.appendingPathComponent(version)
+        #if RELEASE || QA
+        let bundled=Bundle.main.resourceURL?.appendingPathComponent("Bonsai/"+version+"/bin/text")
+        guard let bundled else {throw ModelFailure("Missing built-in Bonsai client.")}
+        file=bundled
+        #elseif REAL_QA
+        // The standalone trial must run the exact client shipped in this build.
+        file=URL(fileURLWithPath:FileManager.default.currentDirectoryPath,isDirectory:true)
+            .appendingPathComponent("build/Reflect Forge.app/Contents/Resources/Bonsai/"+version+"/bin/text")
+        #else
         file=folder.appendingPathComponent("bin/text").resolvingSymlinksInPath()
+        guard file.path.hasPrefix(root.path+"/") else {throw ModelFailure("Bonsai client outside installation.")}
+        #endif
         let label="Bonsai-"+choice.replacingOccurrences(of:" ",with:"-")+".b"+version.dropFirst()
         checkpoint=folder.appendingPathComponent("models/"+label).resolvingSymlinksInPath()
         let manifest=folder.appendingPathComponent("reports/build.json").resolvingSymlinksInPath()
         let fm=FileManager.default
-        guard [file,checkpoint,manifest].allSatisfy({$0.path.hasPrefix(root.path+"/")}),
+        guard [checkpoint,manifest].allSatisfy({$0.path.hasPrefix(root.path+"/")}),
               fm.isExecutableFile(atPath:file.path),fm.isReadableFile(atPath:checkpoint.path),
               let info=try? fm.attributesOfItem(atPath:checkpoint.path), info[.type] as? FileAttributeType == .typeRegular,
               let size=info[.size] as? Int, size==5_450_437_280,
@@ -142,7 +269,7 @@ struct BonsaiInstallation {
               let blocks=doc["block_offsets"] as? [Int],blocks.count==64,
               output>0,output<size,blocks.allSatisfy({$0>0 && $0<size}),
               zip(blocks,blocks.dropFirst()).allSatisfy({$0 < $1}) else {
-            throw ModelFailure("Missing or incomplete Bonsai "+choice+". Choose the Bonsai-2.5 folder containing the CPU client, weights and build report.")
+            throw ModelFailure("Missing or incomplete Bonsai "+choice+". Choose the Bonsai-2.5 folder containing the weights and build report.")
         }
         environment=["BONSAI_STREAM":"1","BONSAI_STREAM_BLOCKS":blocks.map(String.init).joined(separator:","),
             "BONSAI_STREAM_OUTPUT":String(output),"BONSAI_STREAM_BYTES":String(size),
@@ -199,7 +326,7 @@ private struct ModelTarget {
             return
         }
 
-        guard kind == "openai" || ollama else { throw ModelFailure("Select a supported local provider.") }
+        guard kind == "openai" || kind == "llama" || ollama else { throw ModelFailure("Select a supported local provider.") }
         guard var parts = URLComponents(string: address),
               ["http", "https"].contains(parts.scheme?.lowercased() ?? ""),
               let host = parts.host?.lowercased(),
@@ -241,6 +368,24 @@ private final class ModelRun: NSObject, URLSessionTaskDelegate, @unchecked Senda
     private let lock = NSLock()
     private var stopped = false
     private var current: URLSessionTask?
+    private let draft: DraftBudget?
+    private let deadline: ContinuousClock.Instant?
+
+    init(draft: DraftBudget?) {
+        self.draft = draft
+        self.deadline = draft?.deadline
+    }
+
+    // This alarm can only cancel its own HTTP request. Even a delayed
+    // callback cannot interrupt another request using the same model.
+    func arm() -> Task<Void,Never>? {
+        guard let deadline else {return nil}
+        return Task.detached { [weak self] in
+            do {try await Task.sleep(until:deadline,clock:.continuous)}
+            catch {return}
+            self?.cancel()
+        }
+    }
 
     // Register the task before it sends a request. A concurrent cancel() never
     // invalidates a session that is still being asked to create its task.
@@ -260,6 +405,7 @@ private final class ModelRun: NSObject, URLSessionTaskDelegate, @unchecked Senda
     }
 
     func check() throws {
+        if let deadline, ContinuousClock.now >= deadline {throw DraftBudget.Limit.time}
         if lock.withLock({ stopped }) { throw CancellationError() }
     }
 
@@ -335,7 +481,12 @@ private final class ModelStream {
     private let ollama: Bool
     private var prettyJSON = Data()
     private var streaming = false, sawObject = false, complete = false
-    init(reply: ModelReply, ollama: Bool) { self.reply = reply; self.ollama = ollama }
+    private let timing: ModelTiming?
+    private let draft: Bool
+    init(reply: ModelReply, ollama: Bool, timing: ModelTiming?, draft: Bool) {
+        self.draft=draft
+        self.reply = reply; self.ollama = ollama; self.timing = timing
+    }
 
     func open(_ mime: String?) {
         streaming = ["text/event-stream", "application/x-ndjson", "application/ndjson", "application/jsonl"].contains(mime ?? "")
@@ -376,13 +527,17 @@ private final class ModelStream {
         let reason = (choice?["finish_reason"] as? String ?? json["done_reason"] as? String ?? "").lowercased()
         switch reason {
         case "length", "max_tokens", "max_output_tokens", "max_length":
+            if draft {throw DraftBudget.Limit.response}
             throw ModelFailure("The model reached its token limit. Increase the context or ask for a smaller change.")
         case "stop", "end_turn", "eos", "eos_token", "stop_sequence", "stop_token":
             complete = !ollama
         case "": break
         default: throw ModelFailure("The model server reported an unsupported finish reason. No action was taken.")
         }
-        if json["done"] as? Bool == true { complete = true }
+        if json["done"] as? Bool == true {
+            complete = true
+            if ollama { timing?.ollamaReport(json) }
+        }
         let message = (choice?["delta"] ?? choice?["message"] ?? json["message"]) as? [String: Any]
         // Select only visible assistant content, never reasoning/thinking fields.
         if let content = message?["content"] as? String ?? choice?["text"] as? String ?? json["response"] as? String {
@@ -404,7 +559,11 @@ final class ModelReply: @unchecked Sendable {
     private var answerStarted = false
     private let tags = ["<think>", "<thinking>", "<analysis>", "<reasoning>"]
 
-    init(_ onToken: @escaping (String) -> Void) { self.onToken = onToken }
+    private var remaining: Int?
+    init(_ onToken: @escaping (String) -> Void, draft: DraftBudget? = nil) {
+        self.onToken = onToken
+        self.remaining = draft?.scalars
+    }
 
     private func emit(_ chunk: String) {
         if !chunk.isEmpty { full += chunk; onToken(chunk) }
@@ -413,6 +572,11 @@ final class ModelReply: @unchecked Sendable {
     // Skip leading reasoning blocks, including tags split between chunks.
     // Once the answer starts, preserve every character of code and tool JSON.
     func add(_ chunk: String) throws {
+        if let available=remaining {
+            let length=chunk.unicodeScalars.count
+            guard length<=available else {throw DraftBudget.Limit.response}
+            remaining=available-length
+        }
         size += chunk.utf8.count
         if size > 2 * 1024 * 1024 { throw ModelFailure("Model output exceeded 2 MB.") }
         if answerStarted { emit(chunk); return }
@@ -456,7 +620,7 @@ final class ModelReply: @unchecked Sendable {
 }
 
 private extension ModelRun {
-    func cli(_ file: URL, data: Data, reply: ModelReply, bonsai:BonsaiInstallation?=nil,done:Int=0) async throws {
+    func cli(_ file: URL, data: Data, reply: ModelReply, bonsai:BonsaiInstallation?=nil,done:Int=0,timing:ModelTiming?=nil) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             DispatchQueue.global(qos: .userInitiated).async {
                 continuation.resume(with: Result {
@@ -465,7 +629,7 @@ private extension ModelRun {
                     // No extra requests or repair text are added to the chat.
                     for block in done..<8 {
                         if bonsai != nil && input.count>65_535 {throw ModelFailure("Bonsai input is too large. Start a shorter session.")}
-                        let part=try self.runBridge(file, data:input, reply:reply, bonsai:bonsai, continued:block>0)
+                        let part=try self.runBridge(file, data:input, reply:reply, bonsai:bonsai, continued:block>0, timing:timing)
                         guard let part else{return}
                         input.append(part)
                     }
@@ -477,7 +641,7 @@ private extension ModelRun {
 
     // Drain both output streams while writing input. Nonblocking descriptors
     // let cancellation interrupt a bridge even if it never reads stdin.
-    func runBridge(_ file: URL, data: Data, reply: ModelReply, bonsai:BonsaiInstallation?, continued:Bool) throws -> Data? {
+    func runBridge(_ file: URL, data: Data, reply: ModelReply, bonsai:BonsaiInstallation?, continued:Bool,timing:ModelTiming?) throws -> Data? {
         try check()
         let task = Process(), input = Pipe(), output = Pipe(), errors = Pipe()
         task.executableURL = file
@@ -488,8 +652,9 @@ private extension ModelRun {
         task.environment = ["PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
                             "HOME": NSHomeDirectory(), "TMPDIR": NSTemporaryDirectory(), "LANG": "en_US.UTF-8"]
         if let bonsai {
-            task.arguments=[bonsai.checkpoint.path,"512"]
+            task.arguments=[bonsai.checkpoint.path,String(draft?.tokens ?? 512)]
             task.environment?.merge(bonsai.environment){ _, value in value }
+            if timing != nil && ["V21 Compass","V22 Contour"].contains(bonsai.name) { task.environment?["FORGE_TIMING"] = "1" }
         }
         let writer = input.fileHandleForWriting, reader = output.fileHandleForReading, err = errors.fileHandleForReading
         let fd = writer.fileDescriptor
@@ -501,6 +666,7 @@ private extension ModelRun {
         }
         guard fcntl(fd, F_SETNOSIGPIPE, 1) == 0 else { throw ModelFailure("Failed to prepare adapter input.") }
         try task.run()
+        if bonsai != nil { timing?.bonsaiLaunch() }
         defer {
             try? writer.close()
             try? reader.close()
@@ -509,6 +675,7 @@ private extension ModelRun {
                 task.terminate()
                 for _ in 0..<20 where task.isRunning { usleep(10_000) }
                 if task.isRunning { kill(task.processIdentifier, SIGKILL) }
+                task.waitUntilExit()
             }
         }
         let deadline = ProcessInfo.processInfo.systemUptime + (bonsai == nil ? 600 : 7200)
@@ -559,6 +726,10 @@ private extension ModelRun {
         guard segment.last==10 else {throw ModelFailure("Bonsai stream ended before completion.")}
         segment.removeLast()
         let log=String(decoding:warning,as:UTF8.self)
+        timing?.bonsaiReport(log)
+        if let draft, log.contains("Reached the \(draft.tokens)-token limit.") {
+            throw DraftBudget.Limit.response
+        }
         if log.contains("Reached the 512-token limit.") && !segment.isEmpty {
             guard !String(decoding:segment,as:UTF8.self).contains("<|") else {throw ModelFailure("Invalid chat delimiter in continuation.")}
             return segment

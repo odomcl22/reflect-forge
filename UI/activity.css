@@ -1,0 +1,219 @@
+/* A run stays compact until the reader asks for individual evidence. */
+.activityGroup,.sourceList{background:transparent;border:none;margin:var(--s8) 0;color:var(--soft);font-size:.92857rem}
+.activityGroup summary,.sourceList summary{padding:var(--s4) var(--s8);min-height:36px;border-radius:8px;line-height:1.55;gap:var(--s8)}
+:is(.activityGroup,.sourceList) summary:hover,.referenceRows button:hover{background:var(--hover)}
+:is(.activityGroup,.sourceList) summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+:is(.activityGroup,.sourceList) summary b{color:var(--text);font-weight:550}
+:is(.activityGroup,.sourceList) summary>svg{width:16px;height:16px;flex:none}
+:is(.activityGroup,.sourceList) summary svg:last-child{margin-left:0}
+.activityGroup summary svg:first-child{color:var(--soft)}
+.activityGroup summary.toolFailed>svg:first-child,.activityGroup summary.toolFailed small{color:var(--red)}
+.activityItem{margin-left:var(--s16);padding-left:var(--s8);border-left:1px solid var(--border);min-width:0}
+.activityItem details{margin:0;background:transparent;border:none}
+.activityItem details:not([open]) summary svg:last-child{transform:none}
+.activityItem summary small{font-size:.9em;white-space:nowrap;color:var(--mint)}
+.activityItem pre{margin:var(--s4) var(--s8);border-radius:8px;line-height:1.6}
+.activityItem .isCommand{font: .95em var(--mono);color:var(--text)}
+.commandLine{display:flex;align-items:center;justify-content:space-between;gap:var(--s8);background:var(--raised);margin-inline:var(--s8);border-radius:8px;padding-left:var(--s8)}
+.commandLine code{background:none;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.commandLine button{flex:none}
+.referenceRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:var(--s8);margin:var(--s8) 0}
+.referenceRows button{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;text-align:left;gap:var(--s4);border:1px solid var(--border);border-radius:12px;padding:var(--s12)}
+.referenceRows button span{font-size:.92em;color:var(--mint)}
+.referenceRows bdi{max-width:100%;display:block}
+.referenceRows bdi:first-of-type{font-weight:550;color:var(--text)}
+.referenceRows bdi:last-child{font-size:.92em;overflow-wrap:anywhere;white-space:normal}
+#browserPeek[aria-pressed=true]{background:var(--tint);color:var(--mint)}
+#computer:not(.corner) [data-pilot=move]{display:none}
+.pcViewTools{flex-wrap:wrap;margin:var(--s4) 0 var(--s8)}
+#computer.corner{position:fixed;inset:64px 16px auto auto;z-index:3;width:min(344px,calc(100vw - 32px));min-width:0;max-height:min(52vh,440px);border:1px solid var(--border);border-radius:16px;box-shadow:0 12px 40px #0003;overflow:hidden}
+#computer.corner.otherCorner{left:16px;right:auto}
+#computer.corner .pcHead,#computer.corner .pcBody>:not(#pcView,#pcNotice),#computer.corner #pcView>.pcLabel:last-child,#computer.corner #pcNotice:empty{display:none}
+#computer.corner .pcBody{padding:var(--s12)}
+#computer.corner #pcView>.pcLabel:first-child{margin:0}
+#computer.corner #pcImage{max-height:30vh;border-radius:8px}
+#computer.corner .pcViewTools{justify-content:space-between}
+#computer.corner .pcViewTools button{min-height:30px;padding:var(--s4) var(--s8)}
+@media (max-width:940px){.withBrowser .dock button[data-action=screenshot]{display:none}}
+/* Reserve reading space for the floating window. The composer stays centered. */
+#shell.browserCorner{--spaceForTab:calc(clamp(166px,18.5vw,284px) + 24px)}
+#shell.browserCorner:not(.browserLeft) #log{margin-right:var(--spaceForTab)}
+#shell.browserCorner.browserLeft #log{margin-left:max(0px,calc(var(--spaceForTab) - var(--rail)))}
+#shell.pcOpen:has(#computer.corner:not(.otherCorner)) #log{margin-right:368px}
+#shell.pcOpen:has(#computer.corner.otherCorner) #log{margin-left:max(0px,calc(368px - var(--rail)))}
+@media(max-width:1110px){
+  #shell.pcOpen:has(#computer.corner.otherCorner) #log{margin-left:368px}
+}
+@media(max-width:960px){
+  #shell.browserCorner.browserLeft #log{margin-left:var(--spaceForTab)}
+}
+#projectAccessButton{font-size:var(--type-label);color:var(--soft);padding:var(--s4) var(--s8);gap:var(--s4);flex:none}
+#projectAccessButton svg{width:16px;height:16px}
+#projectAccessButton.elevated,#scopeHelp.elevated{color:var(--warn);background:var(--warningBg);border-radius:8px}
+#projectPrefs .folderPath{display:flex;gap:var(--s8);align-items:center;overflow-wrap:anywhere;color:var(--soft);background:var(--side);padding:var(--s12);border-radius:8px;font-size:var(--type-label)}
+#projectPrefs :is(.help,#projectIssue){margin-top:var(--s8)}
+#projectIssue{color:var(--red)}
+#projectPrefs h3{font-size:var(--type-body);margin:var(--s20) 0 var(--s4)}
+#projectPrefs .foldersTitle,#projectPrefs .linkedFolder{display:flex;gap:var(--s8);align-items:center;justify-content:space-between;margin-top:var(--s12)}
+#projectPrefs .foldersTitle h3{margin:0}
+#projectPrefs .linkedFolder .match{width:auto;flex:1}
+#projectPrefs .linkedFolder .outline{flex:none}
+#scopeHelp.elevated{padding:var(--s8)}
+@media(max-width:1130px){#projectAccessButton span{display:none}}
+@media(max-width:650px){#projectAccessButton{padding:var(--s4)}.withBrowser header .dock button[data-action=changes]{display:none}}
+
+#projectPrefs .policyPair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 var(--s12)}
+#projectPrefs .policyPair>*{min-width:0}
+#projectPrefs .policyPair select{max-width:100%;text-overflow:ellipsis}
+#modal[open]:has(#projectPrefs){display:flex;flex-direction:column;width:min(592px,92vw);max-height:94vh;overflow:hidden}
+#projectPrefs{display:flex;flex-direction:column;min-height:0}
+#projectPrefs .projectContent{overflow:auto;overscroll-behavior:contain;padding:var(--s4);margin:0 calc(-1 * var(--s4));scroll-padding:var(--s8)}
+#projectPrefs .policyPair>div{position:relative}
+#projectPrefs .policyPair>div::after{content:"";position:absolute;right:var(--s16);bottom:calc(.78em + 8px);width:6px;height:6px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(45deg);pointer-events:none}
+#projectPrefs .policyPair select{appearance:none;padding-right:var(--s36);min-height:var(--s36)}
+#projectPrefs .actions{flex:none;padding-top:var(--s12);border-top:1px solid var(--line)}
+#projectPrefs #projectIssue:empty{display:none}
+#projectPrefs .foldersTitle{flex-wrap:wrap}
+@media(max-height:650px){
+  #modal[open]:has(#projectPrefs){padding:var(--s16)}
+  #modal:has(#projectPrefs) .heading{margin-bottom:var(--s8)}
+  #projectPrefs label{margin-top:var(--s12)}
+}
+#projectPrefs .linkedFolder .match{padding:var(--s8);text-align:start}
+#projectPrefs .linkedFolder .match small{direction:rtl;text-align:left;unicode-bidi:plaintext}
+#projectPrefs .folderPath bdi{min-width:0}
+#matches h3{font-size:var(--type-label);color:var(--muted);margin:var(--s16) var(--s8) var(--s4)}
+#missingProject{display:flex;align-items:center;justify-content:space-between;gap:var(--s12);flex-wrap:wrap;margin-bottom:var(--s8);padding:var(--s12);border-radius:12px;background:var(--warningBg);color:var(--warn);font-size:var(--type-label);overflow-wrap:anywhere}
+#missingProject p{margin-top:var(--s4)}
+#missingProject .outline{color:inherit}
+.nextReason li{overflow-wrap:anywhere}
+
+/* Keep long command output inside a named, keyboard-scrollable area. */
+#log .activityItem :is(pre,.commandLine code){
+  min-width:0;max-width:100%;font-size:var(--type-label);line-height:var(--line-label);
+  overflow-wrap:anywhere;white-space:pre-wrap;tab-size:4
+}
+#log .activityItem pre{max-height:min(38vh,26rem);overflow:auto;overscroll-behavior:contain}
+#log .activityItem :is(pre,button):focus-visible,#runEvidence :is(pre,button):focus-visible,#log .referenceRows button:focus-visible{
+  outline:2px solid var(--focus);outline-offset:-3px
+}
+#log .referenceRows bdi:first-of-type{white-space:normal;overflow-wrap:anywhere;text-wrap:pretty}
+#log :is(.activityGroup,.sourceList) summary{min-height:max(var(--target),var(--s36))}
+#log .activityItem summary small{white-space:normal;text-align:end;overflow-wrap:anywhere;flex:none;max-width:45%}
+@media(prefers-reduced-motion:reduce){
+  #log :is(.activityGroup,.sourceList) *,#runEvidence *{transition:none;scroll-behavior:auto}
+}
+@media(forced-colors:active){
+  #log .referenceRows button,#runEvidence :is(pre,#evidenceItems){border:1px solid CanvasText}
+}
+
+/* The picker owns only a local selection. Preview and final actions remain
+   separate so long outputs cannot push the save controls out of view. */
+#modal[open]:has(#runEvidence){
+  width:min(816px,94vw);max-height:92vh;display:flex;flex-direction:column;
+  overflow:hidden;container-type:inline-size
+}
+#runEvidence{display:flex;flex-direction:column;min-width:0;min-height:0}
+#runEvidence .evidenceBody{overflow:auto;overscroll-behavior:contain;min-height:0;padding:var(--s4);margin:0 calc(-1 * var(--s4))}
+#runEvidence .evidenceBody>label{margin-top:0}
+#runEvidence .help{margin-top:var(--s8)}
+#runEvidence select{min-height:var(--s36)}
+.evidenceColumns{display:grid;grid-template-columns:minmax(0,9fr) minmax(0,15fr);gap:var(--s16);margin-top:var(--s12)}
+.evidenceHeading{display:flex;align-items:center;justify-content:space-between;gap:var(--s8);min-height:var(--s36);flex-wrap:wrap}
+.evidenceHeading h3{font-size:var(--type-label);font-weight:560}
+#evidenceClear:not(:disabled){color:var(--mint)}
+#evidenceItems,#evidencePreview{
+  height:clamp(160px,38vh,360px);min-width:0;margin:var(--s4) 0 0;
+  overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;
+  border-radius:8px;border:1px solid var(--control);background:var(--side)
+}
+#evidenceItems{padding:var(--s4);scroll-padding:var(--s4)}
+#evidenceItems label{
+  display:flex;align-items:center;gap:var(--s8);cursor:pointer;margin:0;
+  min-height:max(var(--s36),var(--target));padding:var(--s8);
+  border-radius:4px;color:var(--soft);font-weight:450
+}
+#evidenceItems label:hover{background:var(--hover)}
+#evidenceItems label:has(input:checked){background:var(--tint);color:var(--mint)}
+#evidenceItems label:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:-2px}
+#evidencePreview{font-size:var(--type-label);line-height:var(--line-label);tab-size:4;white-space:pre-wrap}
+#evidencePreview:empty::before{content:"Select an item to preview it here.";color:var(--muted);font-family:-apple-system,system-ui,sans-serif}
+#evidenceError{color:var(--red);margin-top:var(--s8);font-size:var(--type-label);overflow-wrap:anywhere}
+#evidenceError:empty{display:none}
+#runEvidence .actions{border-top:1px solid var(--line);padding-top:var(--s12)}
+#evidenceCount{margin-right:auto;color:var(--soft);font-size:var(--type-label)}
+@container(max-width:40rem){
+  .evidenceColumns{grid-template-columns:minmax(0,1fr);gap:var(--s8)}
+  #evidenceItems,#evidencePreview{height:clamp(128px,24vh,240px)}
+}
+@media(max-height:650px){
+  #modal[open]:has(#runEvidence){padding:var(--s16)}
+  #modal:has(#runEvidence) .heading{margin-bottom:var(--s8)}
+}
+#log .activityItem details[open]>summary .truncate{
+  white-space:normal;overflow-wrap:anywhere;text-align:start
+}
+.evidencePicker{position:relative}
+.evidencePicker::after{
+  content:"";position:absolute;inset-inline-end:var(--s16);top:calc(50% - 6px);
+  width:6px;height:6px;transform:rotate(45deg);pointer-events:none;
+  border-right:2px solid var(--soft);border-bottom:2px solid var(--soft)
+}
+#runEvidence .evidencePicker select{
+  appearance:none;text-overflow:ellipsis;padding-inline-end:var(--s36);
+  min-height:max(var(--s36),var(--target))
+}
+
+/* One disclosure per turn, with Sources and any required response outside. */
+#log .workHistory{color:var(--muted);font-size:var(--type-label);line-height:var(--line-label)}
+#log .workHistory>summary,#log .workBrief{
+  display:flex;align-items:center;gap:var(--s8);padding:var(--s4) var(--s8);
+  min-height:max(var(--target),var(--s36));color:var(--muted);font-variant-numeric:tabular-nums;
+  width:fit-content;max-width:100%;overflow-wrap:anywhere
+}
+#log .workHistory>summary:hover{color:var(--text)}
+#log .workHistory>summary>svg:last-child{width:14px;height:14px;margin:0}
+#log .workHistory .workCount{font-weight:400}
+#log .workHistory .workCount::before{content:"·";margin-inline-end:var(--s8)}
+#log .workActive>summary,#log .workActive.workBrief{color:var(--soft)}
+#log .workActive>summary:before,#log .workActive.workBrief:before{
+  content:"";display:block;width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none
+}
+@media(prefers-reduced-motion:no-preference){
+  #log .workActive>summary:before,#log .workActive.workBrief:before{animation:pulse 1.3s infinite alternate}
+}
+#log .workTime{white-space:nowrap;color:var(--muted)}
+#log .workBody{margin:var(--s4) 0 var(--s12) var(--s12);padding-inline-start:var(--s12);border-inline-start:1px solid var(--border)}
+#log .workBody .activityItem{border:none;margin:0;padding:0}
+#log .workBody .nextRun,#log .workBody .nextProgress{border:none;margin:0;padding:var(--s8);background:none}
+#log .workNote{padding:var(--s4) var(--s8)}
+#log .workStages{margin:0;padding:0;list-style:none}
+#log .workStages li{display:flex;align-items:flex-start;gap:var(--s8);padding:var(--s4) var(--s8);color:var(--soft);overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+#log .workStages li svg{width:16px;height:16px;margin-top:2px;flex:none;color:var(--muted)}
+#log .workHistory+.sourceList{margin-top:var(--s4)}
+#log .workHistory+.message{margin-top:var(--s16)}
+
+/* Detailed performance stays inside the existing disclosure. */
+#log .workTiming{border:0;background:transparent;margin:var(--s4) 0;min-width:0}
+#log .workTiming>summary{display:flex;align-items:center;flex-wrap:wrap;gap:var(--s8);color:var(--muted);font-variant-numeric:tabular-nums}
+#log .workTiming:not([open])>summary svg:last-child{transform:none}
+#log .workTiming>summary span:first-of-type{color:var(--soft)}
+#log .workTiming>p{margin:var(--s8);color:var(--muted);line-height:var(--line-label)}
+#log .timingScroll{margin:var(--s4) var(--s8);max-width:100%;overflow-x:auto;border:1px solid var(--border);border-radius:8px}
+#log .timingScroll:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#log .timingScroll table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;color:var(--soft);font-size:var(--type-label)}
+#log .timingScroll :is(th,td){padding:var(--s4) var(--s8);text-align:right;white-space:nowrap}
+#log .timingScroll th:first-child{text-align:left}
+#log .timingScroll :is(thead,tfoot){background:var(--raised);color:var(--text)}
+#log .timingScroll tr+tr{border-top:1px solid var(--border)}
+
+#taskNotice,#queuedChats{color:var(--mint);background:var(--tint);border-radius:8px}
+#taskNotice{min-height:36px;width:100%;white-space:normal;text-align:left;justify-content:flex-start;line-height:var(--line-label);font-size:var(--type-label);padding:var(--s8) var(--s12);margin-bottom:var(--s12)}
+#taskNotice.needsReview{color:var(--warn);background:var(--warningBg)}
+#modal .bgCompose label{display:block;margin-bottom:var(--s8);font-weight:550}
+#nextPrompt{width:100%;min-height:128px;padding:var(--s12);line-height:var(--line-body);font-size:var(--type-body)}
+#modal .bgCompose .help{margin-top:var(--s12)}
+#modal .bgReading{max-height:55vh;overflow:auto}
+#modal .bgReading section{border-top:1px solid var(--border);padding:var(--s12) 0}
+#modal .bgReading p{white-space:pre-wrap;overflow-wrap:anywhere;margin:var(--s8) 0}
+#modal .bgReading b{overflow-wrap:anywhere}

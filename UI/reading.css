@@ -1,0 +1,53 @@
+/* One reading column. Wide material scrolls inside its own focusable region. */
+.markdown { min-width:0; font-size:1.07143rem; line-height:1.6; overflow-wrap:anywhere }
+.markdown > :is(h2,h3,h4,h5,h6) { line-height:1.4; font-weight:625; letter-spacing:-.012em; text-wrap:balance }
+.markdown > h2 { font-size:1.3333em }
+.markdown > h3 { font-size:1.2em }
+.markdown > :is(h4,h5,h6) { font-size:1.06667em }
+.markdown > * + :is(h2,h3,h4,h5,h6,hr) { margin-top:var(--s24) }
+.markdown > :is(h2,h3,h4,h5,h6) + * { margin-top:var(--s8) }
+.markdown > hr { border:0; border-top:1px solid var(--border) }
+.markdown > blockquote { padding-inline:var(--s16) var(--s8); border-inline-start:3px solid var(--accent) }
+.markdown > blockquote p + p { margin-top:var(--s8) }
+.markdown :is(p,li,th,td) code { font-size:.9em; -webkit-box-decoration-break:clone; box-decoration-break:clone }
+.markdown li :is(ol,ul) { margin-block:var(--s4) 0 }
+.markdown li::marker { color:var(--soft); font-variant-numeric:tabular-nums }
+.markdown li.readingTask { position:relative; list-style:none }
+.readingTask > svg { position:absolute; inset-inline-start:calc(-1 * var(--s24)); top:.2em; width:1.2em; height:1.2em; color:var(--soft) }
+.readingTask > svg[aria-label="Complete"] { color:var(--mint) }
+
+.markdown button.readingLink {
+  display:inline; max-width:100%; padding:0; border-radius:4px; font:inherit;
+  white-space:normal; overflow-wrap:anywhere; text-align:start; color:var(--mint);
+  user-select:text; -webkit-user-select:text
+}
+.readingLink bdi:first-child { text-decoration:underline; text-underline-offset:.16em }
+.readingLink bdi + bdi { color:var(--soft); font-size:.9em }
+.markdown button.readingLink:focus-visible { outline-offset:2px }
+
+.markdown .readingTable { max-width:100%; overflow-x:auto; border:1px solid var(--border); border-radius:12px }
+.readingTable table { width:100%; border-collapse:collapse; font-size:.93333em; font-variant-numeric:tabular-nums }
+.readingTable :is(th,td) { min-width:7em; padding:var(--s8) var(--s12); vertical-align:top; overflow-wrap:anywhere }
+.readingTable th { background:var(--raised); font-weight:600 }
+.readingTable td { border-top:1px solid var(--line) }
+.readingTable tr:nth-child(even) td { background:var(--side) }
+.readingTable .cell-left { text-align:left }
+.readingTable .cell-center { text-align:center }
+.readingTable .cell-right { text-align:right }
+
+.markdown .source header {
+  justify-content:flex-start; gap:var(--s4); flex-wrap:wrap;
+  padding:var(--s4) var(--s8) var(--s4) var(--s16); font-size:.86667em
+}
+.markdown .source header > bdi { flex:1 1 auto; overflow-wrap:anywhere }
+.markdown .source header button:first-of-type { margin-inline-start:auto }
+.markdown .source header button { font-size:inherit; line-height:1.54 }
+.markdown .source header button[aria-pressed=true] { color:var(--mint); background:var(--tint); box-shadow:inset 0 0 0 1px currentColor }
+.markdown .source pre { font-size:.86667em; line-height:1.54; border-radius:0; direction:ltr }
+.markdown .source pre code { font:inherit }
+.markdown .source.wrap pre { white-space:pre-wrap; overflow-wrap:anywhere }
+.markdown .source pre:focus-visible { outline-offset:-3px }
+@media (pointer:coarse) {
+  .markdown button.readingLink { display:inline-block; min-height:var(--s44) }
+  .markdown .source header button { min-height:var(--s44); min-width:var(--s44) }
+}

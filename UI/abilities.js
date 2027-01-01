@@ -3,7 +3,9 @@
 // credentials or create grants. Live server/desktop sessions are never saved.
 const ForgeAbilities=(()=>{
   const defaults={web:true,training:false,desktop:false,fieldNotes:true}
-  let settings={...defaults},profiles=[],packages=[],connected=[],preset='',pending=null,view=0
+  const browsers={auto:'Automatic',webkit:'WebKit only',chrome:'Google Chrome only'}
+  let settings={...defaults,engine:'auto'},profiles=[],packages=[],connected=[],preset='',pending=null,view=0
+  const engine=()=>settings.engine
   const R=AbilityRegistry
   const tools=()=>R.live({...settings,desktop:!!ForgeComputer.target()},connected,!!ForgeComputer.target(),ForgeComputer.previewing())
   const allSkills=includeDisabled=>[...skills,...packages.filter(p=>p.enabled||includeDisabled).flatMap(p=>p.manifest.skills),
@@ -12,7 +14,8 @@ const ForgeAbilities=(()=>{
   const expand=key=>R.expand(key,allSkills(),available())
   const paintRail=()=>{$('#rail [data-action="training"]').hidden=!settings.training}
   function restore(saved){
-    settings={...defaults}
+    const selected=saved?.settings?.engine
+    settings={...defaults,engine:typeof selected==='string'&&Object.hasOwn(browsers,selected)?selected:'auto'}
     for(const k of Object.keys(defaults))if(typeof saved?.settings?.[k]==='boolean')settings[k]=saved.settings[k]
     profiles=Array.isArray(saved?.profiles)?saved.profiles.filter(p=>p&&typeof p.id==='string'&&typeof p.executable==='string'&&Array.isArray(p.args)).slice(0,16):[]
     packages=[]
@@ -22,7 +25,7 @@ const ForgeAbilities=(()=>{
     paintRail()
   }
   const serialize=()=>({settings,profiles,packages})
-  const standalone=text=>/^(?:search (?:the )?web|search for primary documentation|look up|research\b|browse\b|ask me\b|use (?:mcp|freefall|desktop)|find online\b)/i.test(text)
+  const standalone=text=>settings.web&&(/^(?:use (?:the )?browser|open (?:the browser|https:\/\/)|visit |go to https:\/\/)/i.test(text)||browserOpen&&/^(?:click|press|scroll|inspect|read|fill|type|check|describe)\b/i.test(text))||/^(?:search (?:the )?web|search for primary documentation|look up|research\b|browse\b|ask me\b|use (?:mcp|freefall|desktop)|find online\b)/i.test(text)
   const button=(act,label,value='',style='outline')=>'<button data-ab="'+act+'" data-key="'+esc(value)+'" class="'+style+'">'+esc(label)+'</button>'
   const toggle=(key,enabled)=>'<button class="abSwitch" data-ab="toggle" data-key="'+key+'" aria-label="Toggle '+key+'" role="switch" aria-checked="'+!!enabled+'"><span></span></button>'
   const card=(pic,name,summary,end='',sub='')=>'<div class="abRow"><span class="abIcon">'+icon(pic)+'</span><div class="abCopy"><b>'+esc(name)+'</b><p>'+esc(summary)+'</p>'+sub+'</div><div class="abActions">'+end+'</div></div>'
@@ -40,12 +43,21 @@ const ForgeAbilities=(()=>{
       finally{if(b.isConnected)b.disabled=false}
     }
   }
-  function overview(speech){
+  function browserPicker(chrome){
+    const options=Object.entries(browsers).map(([value,label])=>'<option value="'+value+'"'+(engine()===value?' selected':'')+(value==='chrome'&&chrome?.available===false?' disabled':'')+'>'+label+'</option>').join('')
+    return '<label for="researchEngine">Research browser</label><select id="researchEngine" class="field" aria-describedby="browserHelp"'+(settings.web?'':' disabled')+'>'+options+'</select><p id="browserHelp" role="status">'+browserHelp(chrome)+'</p>'
+  }
+  function browserHelp(chrome){
+    if(engine()==='webkit')return 'Search and read in the Browser pane without switching browsers.'
+    if(chrome?.available===false)return engine()==='chrome'?'Chrome is unavailable. Choose Automatic or WebKit to continue.':'Forge will use WebKit. Install Google Chrome to enable recovery.'
+    return engine()==='chrome'?'Public reads use a fresh Chrome profile that closes after each request.':'WebKit can retry a stalled public read once in isolated Chrome. In Agent, use /browse to explore public pages, /research to read sources or /fare to compare Etihad flights.'
+  }
+  function overview(speech,chrome){
     const count=connected.reduce((n,c)=>n+c.tools.length,0)
     return '<div class="abSummary"><div><strong>Available to your agents</strong><p>Switch models without rebuilding your workflows.</p></div><div><b>'+connected.length+'</b> connected · <b>'+count+'</b> MCP tools</div></div>'+
       heading('Access')+
       card('flow','Connections','Connect local MCP servers, including Freefall.',button('tab','Manage','connections'))+
-      card('browser','Web search & reading','Search and read public pages in the built-in browser. Each request asks first.',toggle('web',settings.web))+
+      card('browser','Web search & browser controls','Review each request. Interactive controls always use the WebKit pane.',toggle('web',settings.web),browserPicker(chrome))+
       card('screen','Computer use',ForgeComputer.target()?'Selected app · '+ForgeComputer.target().name:'Preview one window, guide a click or control a Mac app.',button('desktop','Open'))+
       heading('Workflows')+
       card('skills','Skills',allSkills().length+Object.keys(templates).length+' shortcuts and reusable workflows.',button('tab','Open','skills'))+
@@ -87,10 +99,17 @@ const ForgeAbilities=(()=>{
   async function open(tab='overview'){
     if(active||trainingActive)return toast('Finish or stop the current run first.')
     const current=++view
-    const [state,speech]=await Promise.all([rpc('mcpStatus').catch(()=>null),rpc('speechStatus').catch(()=>null)])
+    const [state,speech,chrome]=await Promise.all([rpc('mcpStatus').catch(()=>null),rpc('speechStatus').catch(()=>null),tab==='overview'?rpc('chromeStatus').catch(()=>null):null])
     if(current!==view||active)return
     if(state){connected=connected.filter(c=>state.connected.includes(c.id));preset=state.freefall||''}
-    frame(tab,tab==='connections'?connections():tab==='skills'?catalog():tab==='plugins'?plugins():tab==='tools'?toolList():overview(speech))
+    frame(tab,tab==='connections'?connections():tab==='skills'?catalog():tab==='plugins'?plugins():tab==='tools'?toolList():overview(speech,chrome))
+    const picker=$('#researchEngine')
+    if(picker)picker.onchange=()=>{
+      if(active||picker.disabled||!Object.hasOwn(browsers,picker.value)){picker.value=engine();return}
+      settings.engine=picker.value
+      $('#browserHelp').textContent=browserHelp(chrome)
+      save()
+    }
   }
   function add(isFreefall){
     frame('connections',heading(isFreefall?'Freefall · computer use':'New MCP server')+
@@ -149,14 +168,14 @@ const ForgeAbilities=(()=>{
   function dismiss(){
     const pendingQuestion=pending
     pending=null
-    if(active)active.question=false
+    if(active?.question){active.clock?.wait(false);active.question=false}
     const panel=$('#clarify')
     panel.hidden=true;panel.replaceChildren()
     pendingQuestion?.({rejected:true})
   }
   function question(args){
     return new Promise(resolve=>{
-      pending=resolve;active.question=true
+      pending=resolve;active.question=true;active.clock?.wait(true)
       const panel=$('#clarify')
       panel.innerHTML='<div><b>Quick question</b>'+button('skip','Skip and stop')+'</div><p>'+esc(args.question)+'</p><div class="abChoices">'+(args.options||[]).map((s,i)=>button('answer',s,String(i))).join('')+'</div>'
       panel.hidden=false
@@ -177,25 +196,34 @@ const ForgeAbilities=(()=>{
     resolve({answer:text});save();nav()
   }
   function steer(){
-    if(!active||voice.busy)return
+    if(!active||voice.busy||active.cancelled||active.declined)return
     if(approval)return toast('Review the pending action before updating the task.')
     const text=input.value.trim()
     if(!text){input.focus();return}
-    if(text.length+(active.steering?.length||0)>3000)return toast('Keep the update under 3,000 characters.')
+    const update=(active.steering?active.steering+'\n':'')+text
+    if(update.length>3000)return toast('Keep the update under 3,000 characters.')
     if(pending){draft('');complete(text);return}
-    if(!stream)return toast('Wait for the next model call or stop this action.')
-    active.steering=(active.steering?active.steering+'\n':'')+text
+    if(active.manual||active.live||active.quickWeb)return toast('Wait for this action to finish or stop it.')
+    // Research approval covers exactly one request. A change is a new turn.
+    if(active.fare)return ForgeBackground.followUp(text)
+    if(!session||(!stream&&!active.flow&&mode!=='Agent'&&mode!=='Plan'))
+      return toast('Wait for the next model call or stop this action.')
+    active.steering=update
     session.events.push({type:'guidance',label:'Update',text})
     draft('');save()
-    status='Using your update for the next reply…';render()
-    if(config.kind!=='mlx')rpc('interruptModel').catch(()=>{})
+    // During a tool call keep the real activity visible and let the agent
+    // consume steering at its next model call. Only supersede a live reply.
+    if(stream)status='Using your update for the next reply…'
+    render()
+    if(stream&&config.kind!=='mlx')rpc('interruptModel').catch(()=>{})
   }
-  const handles=name=>['desktop','windowText','webSearch','webRead','mcpList','mcpCall','askUser'].includes(name)
+  const handles=name=>['desktop','windowText','webSearch','webRead','webAction','mcpList','mcpCall','askUser'].includes(name)
   async function perform(name,args){
     check()
     if(!tools().some(t=>t.name===name&&t.validate(args)))throw Error('This ability is unavailable. Check Abilities.')
-    const web=name==='webSearch'||name==='webRead'
-    const label={askUser:'Question',webSearch:'Web search',webRead:'Read page',desktop:'Desktop',windowText:'Window text',mcpCall:'Connected tool',mcpList:'Available tools'}[name]
+    const web=['webSearch','webRead','webAction'].includes(name)
+    const requestBody=web?{name,args,engine:name==='webAction'?'webkit':engine()}:{name,args}
+    const label={askUser:'Question',webSearch:'Web search',webRead:'Read page',webAction:'Browser',desktop:'Desktop',windowText:'Window text',mcpCall:'Connected tool',mcpList:'Available tools'}[name]
     const title=label+' · '+(args.question||args.query||args.url||args.op||[args.server,args.name].filter(Boolean).join(' / '))
     status=label+'…';render()
     try{
@@ -205,12 +233,47 @@ const ForgeAbilities=(()=>{
         session.events.splice(session.events.length-(response.rejected?0:1),0,entry)
         return response
       }
-      if(web&&!await reviewCard('Allow one browser request?','<pre>'+esc(args.query||args.url)+'</pre>'+(args.query?'Send this query to DuckDuckGo. ':'Visit this page in the built-in browser. ')+'The selected model receives a page excerpt and links.','Allow once'))return {rejected:true}
-      check()
-      if(name==='desktop'&&browserOpen){await toggleBrowser();check()}
-      const data=name==='desktop'?await ForgeComputer.agent(args):name==='windowText'?await ForgeComputer.readForAgent():await rpc('ability',{name,args})
+      let token
+      if(web){
+        // A click can start a new WebKit navigation on the next event loop.
+        // Wait only for readiness, never repeat or preapprove an action.
+        if(name==='webAction'&&args.op==='observe'&&active.webSettlesAt>Date.now()){
+          await new Promise(resolve=>setTimeout(resolve,active.webSettlesAt-Date.now()))
+          check()
+        }
+        let request=await rpc('webReview',requestBody)
+        for(let n=0;request.loading&&n<40;n++){
+          status='Waiting for the page to load…'
+          await new Promise(resolve=>setTimeout(resolve,150))
+          check()
+          request=await rpc('webReview',requestBody)
+        }
+        if(request.loading)throw Error('The page is still loading. Inspect it once it finishes.')
+        token=request.token
+        check()
+        const note=name==='webAction'?'':'The selected model receives a page excerpt and links.'
+        if(!await reviewCard(name==='webAction'?'Review browser action':'Allow this browser research?',
+          '<pre dir="auto">'+esc(request.detail)+'</pre>'+note,'Allow once')){
+          await rpc('webDismiss',{token}).catch(()=>{})
+          return {rejected:true}
+        }
+        check()
+        if(!tools().some(t=>t.name===name&&t.validate(args))||(name!=='webAction'&&requestBody.engine!==engine())){
+          await rpc('webDismiss',{token}).catch(()=>{})
+          throw Error('Browser preferences changed. Review this request again.')
+        }
+        if(name!=='webAction'){
+          status=requestBody.engine==='chrome'?'Reading in a temporary Chrome profile…':requestBody.engine==='webkit'?'Reading in WebKit…':'Reading the page…'
+          render()
+        }
+      }
+      if(name==='desktop'&&browserOpen){await hideBrowserForDesktop();check()}
+      let data=name==='desktop'?await ForgeComputer.agent(args):name==='windowText'?await ForgeComputer.readForAgent():await rpc('ability',{...requestBody,...(token?{token}:{})})
       check()
       if(data?.rejected)return data
+      if(name==='webAction'&&['click','back','forward','reload'].includes(data?.results?.at(-1)?.op))active.webSettlesAt=Date.now()+300
+      // Keep the one-use token before the excerpt on small contexts.
+      if(name==='webAction'&&args.op==='observe')data={page:data.page,origin:data.origin,controls:data.controls,text:data.text,...data}
       if(name==='mcpList'){
         const server=connected.find(c=>c.id===args.server)
         if(server)server.tools=data.tools
@@ -218,8 +281,18 @@ const ForgeAbilities=(()=>{
       if(name==='desktop'){
         const effect=args.op==='observe'?(data.elements||[]).length+' controls':data.executed?'action sent':data.mode==='guide'?'highlight only':'checked only'
         const summary=[data.practice?'Practice pad':'Desktop',data.mode,args.op,effect].join(' · ')
-        session.events.push({type:'tool',text:summary,detail:summary})
-      }else session.events.push({type:'tool',text:title,detail:compact(JSON.stringify(data,null,2)),fail:!!data.isError})
+        const detail=args.op==='sequence'?[summary,args.steps.length+' planned steps',data.note,Number.isFinite(data.elapsedMS)?data.elapsedMS+' ms':''].filter(Boolean).join('\n'):summary
+        session.events.push({type:'tool',kind:name,text:summary,detail})
+      }else if(name==='webAction'){
+        const detail=args.op==='observe'?(data.controls?.length||0)+' controls on '+data.origin:compact(JSON.stringify(data,null,2))
+        session.events.push({type:'tool',kind:name,text:title,detail})
+      }else if(web){
+        const method=data.engine==='chrome'?(data.recovered?'Recovered in Chrome':'Chrome'):'WebKit'
+        const reason=data.recovered&&data.recoveryReason?data.recoveryReason+'\n':''
+        if(data.recovered)toast('Chrome recovered this page. See Activity for details.')
+        if(data.engine==='chrome')data={browserPane:'The temporary Chrome profile closed. Browser controls apply only to the separate WebKit pane.',...data}
+        session.events.push({type:'tool',kind:name,text:method+' · '+title,detail:reason+compact(JSON.stringify(data,null,2)),fail:!!data.isError,sources:ForgeActivity.collect(name,data)})
+      }else session.events.push({type:'tool',kind:name,text:title,detail:compact(JSON.stringify(data,null,2)),fail:!!data.isError,sources:ForgeActivity.collect(name,data)})
       return data
     }catch(e){
       if(/cancelled/i.test(e.message||'')&&!active?.cancelled){active.declined=true;return {rejected:true}}
@@ -228,5 +301,6 @@ const ForgeAbilities=(()=>{
     }finally{status='';save();render()}
   }
   window.openAbilities=open
-  return {serialize,restore,allSkills,expand,tools,standalone,handles,perform,steer,dismiss,training:()=>settings.training}
+  return {serialize,restore,allSkills,expand,tools,standalone,handles,perform,steer,dismiss,engine,training:()=>settings.training}
 })()
+window.ForgeAbilities=ForgeAbilities

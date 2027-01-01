@@ -16,3 +16,17 @@ Voice/Libraries/
 
 # Original development experiments can contain local trial paths
 Assessment/
+
+*.b20
+*.b21
+*.b22
+# Local shortcut to the shared model library
+/Models
+Reflect.icns
+*.app/
+*.zip
+*.dmg
+*.p12
+*.key
+*.pem
+*.mobileprovision

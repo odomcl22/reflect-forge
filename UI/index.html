@@ -11,9 +11,34 @@
 <link rel="stylesheet" href="voice.css">
 <link rel="stylesheet" href="abilities.css">
 <link rel="stylesheet" href="computer.css">
+<link rel="stylesheet" href="appearance.css">
+<link rel="stylesheet" href="reading.css">
+<link rel="stylesheet" href="figures.css">
+<link rel="stylesheet" href="activity.css">
+<link rel="stylesheet" href="seasons.css">
+<script defer src="unittest.js"></script>
+<script defer src="activity.js"></script>
+<script defer src="evidence.js"></script>
+<script defer src="figures.js"></script>
+<script defer src="markdown.js"></script>
 <script defer src="art.js"></script>
+<script defer src="seasonWinter.js"></script>
+<script defer src="seasonSpring.js"></script>
+<script defer src="seasonSummer.js"></script>
+<script defer src="seasonAutumn.js"></script>
+<script defer src="weather.js"></script>
+<script defer src="weatherArt.js"></script>
+<script defer src="seasons.js"></script>
 <script defer src="tasks.js"></script>
+<script defer src="diagnosis.js"></script>
+<script defer src="pythonRepair.js"></script>
+<script defer src="repair.js"></script>
+<script defer src="feature.js"></script>
+<script defer src="drafts.js"></script>
+<script defer src="strength.js"></script>
 <script defer src="agent.js"></script>
+<script defer src="interruption.js"></script>
+<script defer src="recoveryUI.js"></script>
 <script defer src="runs.js"></script>
 <script defer src="skills.js"></script>
 <script defer src="flows.js"></script>
@@ -24,6 +49,14 @@
 <script defer src="computerCommands.js"></script>
 <script defer src="computer.js"></script>
 <script defer src="abilities.js"></script>
+<script defer src="livePlan.js"></script>
+<script defer src="live.js"></script>
+<script defer src="projectMemory.js"></script>
+<script defer src="projectContext.js"></script>
+<script defer src="taskReview.js"></script>
+<script defer src="projects.js"></script>
+<script defer src="fares.js"></script>
+<script defer src="background.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -43,9 +76,10 @@
     </nav>
     <div class="sectionLabel">Projects<button title="Open project (⌘O)" data-icon="folderPlus" data-action="open" aria-label="Open project"></button></div>
     <div id="projects"></div>
-    <div class="sectionLabel">Recent sessions</div>
+    <div class="sectionLabel" id="recentLabel">Recent sessions</div>
     <div id="recent"></div>
     <div class="bottom">
+      <button class="nav" id="queuedChats" hidden data-action="queuedChats"></button>
       <button class="nav" data-action="models"><span data-icon="cpu"></span>Models<span id="dot"></span></button>
       <button class="nav" data-action="settings"><span data-icon="settings"></span>Settings<kbd>⌘ ,</kbd></button>
     </div>
@@ -54,9 +88,11 @@
     <header class="dragZone">
       <button id="reopen" data-action="sidebar" title="Show sidebar (⌘B)" aria-label="Show sidebar" data-icon="panel"></button>
       <button id="project" data-action="project"></button>
+      <button id="projectAccessButton" hidden data-action="projectSettings" aria-label="Project settings"></button>
       <span class="slash">/</span><span id="title">New session</span>
       <div class="spacer"></div>
       <div class="dock">
+        <button id="browserPeek" hidden data-action="browserPeek" title="Show browser in the corner (⇧⌘P)" data-icon="pip" aria-label="Show browser in the corner" aria-pressed="false"></button>
         <button id="browserBtn" data-action="browser" title="Toggle browser (⇧⌘B)" data-icon="browser" aria-label="Browser"></button>
         <button data-action="screenshot" title="Review a screenshot (⌘4)" data-icon="screen" aria-label="Review a screenshot"></button>
         <button data-action="files" title="Files (⌘1)" data-icon="files" aria-label="Project files"></button>
@@ -68,14 +104,17 @@
       <section id="flowHost" hidden></section>
       <section id="trainHost" hidden></section>
       <main id="main" class="empty">
+        <canvas id="weatherSky" aria-hidden="true" hidden width="0" height="0"></canvas>
         <div id="welcome">
           <canvas id="landscape" width="1650" height="460" aria-label="Mint mountains and their reflection at moonrise"></canvas>
           <h1>What are we building?</h1>
         </div>
-        <div id="log" role="log" aria-label="Conversation"></div>
+        <div id="log" role="log" aria-live="off" aria-label="Conversation"></div>
         <div id="composeWrap">
+          <div id="missingProject" hidden role="status"></div>
           <div id="computerBar" hidden></div>
           <div id="clarify" hidden aria-live="polite"></div>
+          <div id="seasonRim" hidden aria-hidden="true"><canvas></canvas></div>
           <div id="composer">
             <div id="attachments"></div>
             <textarea id="input" placeholder="Describe a task, ask a question, or type / for commands" rows="2" aria-label="Message Reflect Forge"></textarea>

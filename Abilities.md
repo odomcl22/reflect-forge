@@ -4,7 +4,7 @@ Open **Abilities** with **⌘6** between runs. This is where you decide what you
 
 ## Try a review without editing anything
 
-1. Open the **Reflect Forge** source folder as your project. Choose a local coding model. For an offline review, turn off **Web search & reading** and leave connections and computer use disconnected.
+1. Open the **Reflect Forge** source folder as your project. Choose a local coding model. For an offline review, turn off **Web search & browser controls** and leave connections and computer use disconnected.
 2. Open [review-workflow.json](Examples/review-workflow.json). Read the four skills, then copy the entire JSON object.
 3. Choose **Abilities → Plugins → Import package**. Paste the JSON, choose **Install disabled** and switch on **Review bench**.
 4. Under **Abilities → Skills**, click **Use** beside `/review-scope`. You can also type `/review-scope` and select it in the composer. Check that **Plan** is selected. The two instruction paragraphs come from `/trace-input` and `/review-scope`, in that order.
@@ -48,17 +48,17 @@ When **Quick question** appears, select an option or enter a reply and choose **
 3. Choose `/count-headline` from **Skills**, check **Agent** mode and send the draft. Only approve the call if it targets `demo`, tool `word_count`, with the text “Local tools stay useful offline”. Look for **5** in the returned tool result.
 4. **Disconnect** the server. Trying the skill again should report the missing `mcp:demo` dependency. **Remove** forgets the saved profile.
 
-MCP here uses a local process over standard input and output. Forge saves the executable path and arguments on this Mac. Keep credentials out of both. Profiles require an explicit connection each session. A server can contact other services itself. Direct HTTP MCP connections and interactive authentication are outside this version. See [MCP setup, limits and tests](MCP.md).
+MCP here uses a local process over standard input and output. Forge saves the executable path and arguments on this Mac. Keep credentials out of both. Profiles require an explicit connection each session. A server can contact other services itself. Direct HTTP MCP connections and interactive authentication are outside this version.
 
 ### Compare code with documentation
 
-Enable **Web search & reading** in Overview and **Field notes** under Plugins. Choose `/review-docs` and append a public topic and a local file. For example, compare Python’s documented `re.search` behavior with `Examples/reflect-demo.py`. Review each query or URL before approving it. Decline any request that exposes private information.
+Enable **Web search & browser controls** in Overview and **Field notes** under Plugins. Choose `/review-docs` and append a public topic and a local file. For example, compare Python’s documented `re.search` behavior with `Examples/reflect-demo.py`. Review each query or URL before approving it. Decline any request that exposes private information.
 
-The agent uses DuckDuckGo for searches and the built-in WebKit pane for HTTPS pages. It receives a bounded text excerpt and links. Inspect cited pages yourself if an excerpt is incomplete. To browse manually, open **Browser** with **⇧⌘B**, select text and choose **Share text**. Closing the pane clears its temporary browsing session. Text already sent to the conversation stays there.
+Press **⇧⌘B** for the WebKit browser. Select Bing, Google, Brave or DuckDuckGo beside the address field. The same provider handles agent searches. Plan and Agent can request a search or page read. Agent can inspect visible controls and propose actions. Review the origin and exact steps. Use **Share text** to add an excerpt to your draft. Closing Browser discards private site data. Text already sent to the conversation stays there.
 
 ### Choose a computer-use provider
 
-**Computer use** is built into Forge. Press **⌘8** or choose **Abilities → Computer use → Open**. Choose **Open practice pad** to test all four modes locally. Quick command accepts one typed or dictated action without a model. Ask agent gives the selected model the desktop tool in Agent mode. For a real connection, choose an app, follow the Accessibility instructions and choose **Connect app**. Each observation and action needs approval. A fresh observation is required after an action. [Try the walkthrough](Desktop-Ability.md) before selecting a real document.
+**Computer use** is built into Forge. Press **⌘8** or choose **Abilities → Computer use → Open**. Choose **Open practice pad** to test all four modes locally. Quick command accepts up to six typed or dictated actions joined by “then” without a model. Ask agent gives the selected model the desktop tool in Agent mode. For a real connection, choose an app, follow the Accessibility instructions and choose **Connect app**. Review each inspection and each action or sequence. Forge checks targets between steps and requests a fresh observation for the next action. Use the practice pad before selecting a real document.
 
 **Freefall** is an optional external MCP provider. Use **Abilities → Connections → Freefall → Set up**. Check the path to a trusted [Freefall installation](https://github.com/walidboulanouar/freefall), leave the preset argument `mcp`, save and connect. To check discovery alone, inspect the listed tools and disconnect. This does not establish that screen access or desktop actions work.
 
@@ -68,11 +68,11 @@ For live interaction the companion app manages screen access. Check its provider
 
 Open **Abilities → Voice input → Manage**. Moonshine Medium is the included English option on macOS 15 or later. For the multilingual option, choose **Download Parakeet**, review the download, then select **Use** beside **Parakeet TDT v3**. If already installed, choose **Use** directly. Its [INT8 model](https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8) and runtime need about 685 MB of downloads, 1 GB of free space, Apple silicon and Python 3 from Apple’s developer tools.
 
-Press **⇧⌘D** to begin and again to finish. Escape cancels. Both recognizers transcribe locally. Check filenames and commands in the editable text before sending. See [voice setup and privacy](Voice-study.md).
+Press **⇧⌘D** to begin and again to finish. Escape cancels. Both recognizers transcribe locally. Check filenames and commands in the editable text before sending.
 
 ### Turn on training when needed
 
-Enable **Training** in Overview or Plugins. Press **⌘9** or open the new sidebar item to preview a dataset, export a recipe or train an MLX LoRA adapter with Soup. Training requires separate dependencies and explicit action. Switching the workspace off hides it and leaves your files intact. See the [studio guide](Studio-guide.md).
+Enable **Training** in Overview or Plugins. Press **⌘9** or open the new sidebar item to preview a dataset, export a recipe or train an MLX LoRA adapter with Soup. Training requires separate dependencies and explicit action. Switching the workspace off hides it and leaves your files intact.
 
 ## Build your own workflow
 
@@ -95,9 +95,8 @@ Installing a package stores instructions. It cannot install executable code. Rev
 
 Forge stores the linked command name. It resolves the enabled skill again before running or resuming. A missing dependency or a mode mismatch stops the run before the step. Choose **None** to unlink it.
 
-![Preview a linked skill in a Plan node](LinkedSkill.png)
 
-The same selected model runs each role. Each step gets the goal, the previous answer and excerpts from recent tool actions within the context budget. A flow supports one connected path with up to eight role steps. For a three-role example with an approved browser check, see [Game QA](Game-QA.md).
+The same selected model runs each role. Each step gets the goal, the previous answer and excerpts from recent tool actions within the context budget. A flow supports one connected path with up to eight role steps.
 
 ## Extend the host
 

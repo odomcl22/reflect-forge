@@ -1,0 +1,44 @@
+/* Keep a legible drawing size even when the conversation is narrow. */
+.markdown .forgeFigure {
+  min-width:0; max-width:100%; overflow:hidden; white-space:normal;
+  border:1px solid var(--border); border-radius:12px; background:var(--raised)
+}
+.forgeFigure figcaption { padding:var(--s12) var(--s16); font-weight:600; line-height:1.4 }
+.forgeFigure .figureView { overflow:auto; max-height:52vh; background:var(--side); direction:ltr }
+.forgeFigure :is(.figureView,summary):focus-visible { outline:2px solid var(--accent); outline-offset:-3px }
+.forgeFigure .figureView svg {
+  display:block; width:var(--figure-width); height:auto; margin-inline:auto;
+  font-size:13px; font-weight:500; text-anchor:middle; font-variant-numeric:tabular-nums
+}
+.forgeFigure svg text { fill:var(--text) }
+.forgeFigure svg .tick { text-anchor:end; fill:var(--soft) }
+.forgeFigure svg .category { fill:var(--soft) }
+.forgeFigure svg :is(.value,.edge) {
+  paint-order:stroke; stroke:var(--side); stroke-width:5; stroke-linejoin:round; font-weight:600
+}
+.forgeFigure svg .grid { stroke:var(--border) }
+.forgeFigure svg .axis { stroke:var(--muted) }
+.forgeFigure svg :is(.bar,.dot) { fill:var(--accent) }
+.forgeFigure svg .series { stroke:var(--accent); stroke-width:2.5; fill:none; stroke-linejoin:round }
+.forgeFigure svg .connector { stroke:var(--soft); stroke-width:1.5; fill:none; stroke-linejoin:round }
+.forgeFigure svg .arrow { fill:var(--soft) }
+.forgeFigure svg .node { fill:var(--raised); stroke:var(--muted) }
+.forgeFigure svg .decision { fill:var(--tint); stroke:var(--accent) }
+.forgeFigure details {
+  margin:0; border:none; border-top:1px solid var(--border);
+  border-radius:0; font-size:.86667em; line-height:1.54
+}
+.forgeFigure summary { padding:var(--s8) var(--s16) }
+.forgeFigure summary:hover { color:var(--text); background:var(--hover) }
+.forgeFigure summary::before {
+  content:""; width:7px; height:7px; border:solid currentColor;
+  border-width:1.5px 1.5px 0 0; transform:rotate(45deg); margin-inline-end:var(--s4)
+}
+.forgeFigure details[open] summary::before { transform:rotate(135deg) }
+.forgeFigure table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums }
+.forgeFigure :is(td,th) { padding:var(--s4) var(--s16); border-top:1px solid var(--line); text-align:start }
+.forgeFigure tr > :last-child { text-align:end }
+.forgeFigure tbody th { font-weight:400 }
+.forgeFigure ul { margin:0; padding:var(--s4) var(--s16) var(--s12) var(--s32) }
+.markdown .forgeFigure .source { font-size:1.15385em; border:none; border-radius:0 }
+@media (pointer:coarse) { .forgeFigure summary { min-height:var(--s44) } }
