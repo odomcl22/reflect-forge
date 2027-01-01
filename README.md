@@ -6,6 +6,18 @@ A native Mac workspace for working with a coding agent. Choose a model, open a p
 
 [Release history](CHANGELOG.md) · [Contributor cookbook](Cookbook.md) · [Abilities](Abilities.md) · [Design guide](Reflect%20Design%20Guide.md)
 
+## Screenshots
+
+These screenshots show the browser preview of the interface bundled with build 43.
+
+### Main workspace
+
+![New session with the project sidebar, task composer and model selector](docs/screenshots/workspace.png)
+
+### Agent flows editor
+
+![Feature delivery workflow connecting the task, planner, coder, reviewer and output](docs/screenshots/agent-flows.png)
+
 ## Build on a Mac
 
 Use Apple silicon, macOS 15 or newer, and Apple developer tools with Swift and Python 3. Run these commands from the repository root.
